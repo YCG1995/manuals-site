@@ -727,7 +727,7 @@ function validateParams(P, pcbRing) {
     const bb = Geo.bbox([pcbRing]);
     if (bb.x1 + P.clear > P.stW / 2 || bb.x0 - P.clear < -P.stW / 2 ||
         bb.y1 + P.clear > P.stH / 2 || bb.y0 - P.clear < -P.stH / 2) {
-      err.push('PCB 外形（含裕量）超出钢网外形，会切穿槽底');
+      err.push('PCB 外形（含裕量）超出钢网外形，会切穿槽底（可点「按板组适配」：优先保住当前钢网尺寸并自动换排列，实在装不下才放大）');
     }
     const posts = postPositions(P, halfX, halfY);
     for (const [cx, cy] of posts) {
@@ -1677,19 +1677,52 @@ function readParams() {
   };
 }
 
-/* 按当前板组（含间距）把钢网 / 夹具外形一键适配，向上取 5mm 整 */
+/* 按板组适配：优先保住当前钢网尺寸（如标准 10×10cm）——
+   先看当前排列装不装得下，再试换一种排列，两种都不行才放大钢网 / 夹具 */
 function fitStencilSize() {
-  const c = compute();
-  const P = c.P;
   const up = v => Math.max(20, Math.ceil(v / 5) * 5);
-  const stW = up(c.pcbSize[0] + 2 * P.clear + 2 * P.holeOff + 4);
-  const stH = up(c.pcbSize[1] + 2 * P.clear + 2 * P.holeOff + 4);
+  const dirEl = $('gapDir');
+  const curDir = dirEl ? dirEl.value : 'h';
+  const altDir = curDir === 'h' ? 'v' : 'h';
+  const sizeFor = d => {
+    if (dirEl) dirEl.value = d;
+    const c = compute();
+    return { dir: d, size: c.pcbSize, panels: c.panels, P: c.P };
+  };
+  const A = sizeFor(curDir);              /* 当前排列 */
+  const Bm = sizeFor(altDir);             /* 另一种排列 */
+  if (dirEl) dirEl.value = curDir;        /* 先还原，再决定 */
+
+  const P = A.P;
+  const need = s => [s[0] + 2 * P.clear + 2 * P.holeOff + 4, s[1] + 2 * P.clear + 2 * P.holeOff + 4];
+  const fits = (s, W, H) => { const n = need(s); return n[0] <= W && n[1] <= H; };
+  const curW = num('stW', 100), curH = num('stH', 100);
+
+  let use = A, kept = fits(A.size, curW, curH), switched = false;
+  if (!kept && A.panels > 1 && fits(Bm.size, curW, curH)) {
+    use = Bm; kept = true; switched = true;
+    if (dirEl) dirEl.value = altDir;
+  }
+  let stW = curW, stH = curH;
+  if (!kept) {
+    const n = need(A.size);
+    stW = up(n[0]); stH = up(n[1]);
+  }
   $('stW').value = stW; $('stH').value = stH;
   if (num('plW', 120) < stW + 20) $('plW').value = stW + 20;
   if (num('plH', 120) < stH + 20) $('plH').value = stH + 20;
   onParamsChanged();
-  log('钢网按板组适配：' + stW + ' × ' + stH + ' mm（板组 ' + c.pcbSize[0].toFixed(2) + '×' +
-    c.pcbSize[1].toFixed(2) + '，夹具 ' + $('plW').value + '×' + $('plH').value + '）', 'ok');
+
+  const sz = use.size[0].toFixed(2) + '×' + use.size[1].toFixed(2);
+  if (kept && switched) {
+    log('钢网保持 ' + stW + ' × ' + stH + ' mm：板组 ' + sz + ' 按「' +
+      (altDir === 'h' ? '左右并排' : '上下叠放') + '」正好装下，排列已自动切换', 'ok');
+  } else if (kept) {
+    log('钢网 ' + stW + ' × ' + stH + ' mm 已够用（板组 ' + sz + '，排列不变）', 'ok');
+  } else {
+    log('钢网按板组适配：' + stW + ' × ' + stH + ' mm（板组 ' + sz + '，两种排列都放不下，只能放大；夹具 ' +
+      $('plW').value + '×' + $('plH').value + '）', 'ok');
+  }
 }
 
 function onParamsChanged() {
