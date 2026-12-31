@@ -14,6 +14,7 @@
 | 钢网 + 3D 夹具生成器 · Gerber 直接出文件 | `stencil-fixture/` | <https://s.ycgi.top/stencil-fixture> | 导入 Gerber 直接生成 100×100 钢网 Gerber 与 120×120×2 夹具 STL 的离线单页工具，含工艺检查、屏蔽焊盘、3D 装配预览与一键交付包 |
 | BRD Viewer · 离线 PCB 查看器 | `brd-viewer/` | <https://s.ycgi.top/brd-viewer> | 离线 Allegro PCB 查看器（单文件 HTML）：Canvas 2D 大板渲染、真 3D 预览、网络/元件/引脚搜索、高亮/着色/Shadow、叠层/图层/信息弹窗、Visibility 分组批量与图层单选、走线经过层、BOM/贴装坐标/装配图/网表/叠层导出、离线 DRC 自检、视图快照 |
 | 幻彩广州塔 使用说明书 | `gztower/` | <https://s.ycgi.top/gztower> | 幻彩广州塔使用说明书（中英文切换、效果视频、闲鱼购买入口） |
+| MarkEditor | `markeditor/` | <https://s.ycgi.top/markeditor> | 单文件、离线优先的 Markdown 所见即所得编辑器（压缩发布版） |
 
 ## 网站说明
 
@@ -66,6 +67,14 @@
 - **入口文件**：`gztower/index.html`
 - **页面标题**：幻彩广州塔 使用说明书
 - **内容说明**：幻彩广州塔使用说明书（中英文切换、效果视频、闲鱼购买入口）
+
+### MarkEditor（`markeditor/`）
+
+- **访问地址**：<https://s.ycgi.top/markeditor>
+- **仓库目录**：`markeditor/`
+- **入口文件**：`markeditor/index.html`
+- **页面标题**：MarkEditor
+- **内容说明**：单文件、离线优先的 Markdown 所见即所得编辑器（压缩发布版）
 
 ## 目录约定
 
