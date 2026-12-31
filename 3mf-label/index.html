@@ -1026,7 +1026,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       <h4>导出 3MF</h4>
       <ul>
         <li>导出只把图案所在的表面换成标签颜色，不改变模型形状；凸起/凹刻会额外生成独立标签对象。</li>
-        <li>Bambu 工程会转成标准多色 3MF（宿主灰 + 标签色），导入 Bambu Studio 后在向导里确认颜色/匹配耗材即可，不需要再移动对象或改参数。</li>
+        <li>Bambu 原生工程导出会保留工程文件、打印参数与原有耗材，标签颜色作为新耗材追加，并用 Bambu 的 paint_color 逐面着色，导入 Bambu Studio 可直接继续切片；非 Bambu 的普通 3MF 导出为标准多色 3MF（宿主灰 + 标签色）。</li>
         <li>几何提醒是基于尺寸的启发式检查，最终以切片软件预览和实物打印为准。</li>
       </ul>
     </section>
