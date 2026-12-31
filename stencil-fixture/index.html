@@ -154,7 +154,10 @@ details.help p{margin:6px 0 0; line-height:1.65}
 .g3 label,.g2 label{display:flex; flex-direction:column; gap:2px; font-size:11px; color:#96a4b6}
 .g3 input[type=number],.g2 input[type=number]{width:100%; text-align:left; padding:2px 6px; font-size:12px}
 .g3 select,.g2 select{max-width:none; width:100%; font-size:11.5px; padding:3px 4px}
-.sect{font-size:10.5px; color:#6f7d8e; letter-spacing:.8px; margin:7px 0 3px; text-transform:uppercase}
+.sect{display:flex; align-items:center; justify-content:space-between; gap:6px;
+  font-size:10.5px; color:#6f7d8e; letter-spacing:.8px; margin:7px 0 3px; text-transform:uppercase}
+.sect button.mini{padding:1px 6px; font-size:10px; background:#1b222b; color:#9fb0c2;
+  border:1px solid #2b3644; border-radius:5px; text-transform:none; letter-spacing:0}
 .statline{display:flex; gap:10px; justify-content:space-between; font-size:11px; color:#8b9aab; margin-top:5px;
   padding-top:5px; border-top:1px dashed #232c36}
 .statline b{color:#cfdbe8; font-weight:500; font-variant-numeric:tabular-nums}
@@ -208,19 +211,31 @@ details.adv[open] summary{margin-bottom:4px}
         <label>板宽 mm<input type="number" id="manW" value="45" step="0.1" /></label>
         <label>板高 mm<input type="number" id="manH" value="25" step="0.1" /></label>
       </div>
-      <div class="statline"><span>PCB <b id="pcbSize">—</b></span><span>开孔 <b id="apCount">—</b></span></div>
+
+      <div class="sect">第二块板（拼版出同一张钢网）</div>
+      <div class="g3">
+        <label>板二开孔层<select id="paste2Layer"><option value="">不使用</option></select></label>
+        <label>板间距 mm<input type="number" id="gap2" value="10" step="1" min="0" /></label>
+        <label>排列<select id="gapDir">
+          <option value="h">左右并排</option>
+          <option value="v">上下叠放</option>
+        </select></label>
+      </div>
+      <div class="statline"><span>PCB <b id="pcbSize">—</b></span><span>开孔 <b id="apCount">—</b></span><span>板数 <b id="panelN">1</b></span></div>
     </section>
 
     <!-- ===== 2 尺寸（钢网 / 夹具） ===== -->
     <section class="card">
       <h3><i>2</i>尺寸</h3>
-      <div class="sect">钢网</div>
+      <div class="sect">钢网
+        <button id="btnFit" type="button" class="mini">按板组适配</button>
+      </div>
       <div class="g3">
         <label>宽 mm<input type="number" id="stW" value="100" step="1" /></label>
         <label>高 mm<input type="number" id="stH" value="100" step="1" /></label>
         <label>厚度 mm<input type="number" id="stT" value="0.1" step="0.01" /></label>
         <label>定位孔 Ø<input type="number" id="holeD" value="1.5" step="0.1" /></label>
-        <label>孔心距边<input type="number" id="holeOff" value="5" step="0.5" /></label>
+        <label>孔心距边<input type="number" id="holeOff" value="2.5" step="0.5" /></label>
         <label>槽裕量<input type="number" id="stClear" value="0.1" step="0.05" /></label>
       </div>
 
@@ -761,13 +776,15 @@ function primBox(pr, center) {
   return [(x0 + x1) / 2 - cx, (y0 + y1) / 2 - cy, (x1 - x0) + wa, (y1 - y0) + wa];
 }
 
-/* 键 = 形状 + 尺寸 + 圆心（取 1µm），与导入顺序无关：重新导入同一块板仍能对上 */
+/* 键 = 形状 + 尺寸 + 圆心（取 1µm），与导入顺序、拼版间距无关：
+   拼版时图元会被平移，这里一律用平移前的原坐标（kx/ky/kbox）算键，改间距不会让屏蔽清单失配 */
 function apKey(pr) {
   const f = v => Math.round(v * 1e3) / 1e3;
   if (pr.t === 'f') {
-    return 'F|' + (pr.s || 'C') + '|' + (pr.p || []).map(f).join('x') + '|' + f(pr.x) + ',' + f(pr.y);
+    const x = pr.kx !== undefined ? pr.kx : pr.x, y = pr.ky !== undefined ? pr.ky : pr.y;
+    return 'F|' + (pr.s || 'C') + '|' + (pr.p || []).map(f).join('x') + '|' + f(x) + ',' + f(y);
   }
-  const b = primBox(pr, null);
+  const b = pr.kbox || primBox(pr, null);
   return (pr.t === 'l' ? 'L|' : 'R|') + f(b[0]) + ',' + f(b[1]) + '|' + f(b[2]) + 'x' + f(b[3]);
 }
 
@@ -1314,16 +1331,20 @@ function stencilGerber(P, layerPrims, center, opts) {
   L.push('X' + gv(-hw) + 'Y' + gv(-hh) + 'D01*');
 
   /* PCB 外形：默认只写成注释（钢网厂会把所有线都切出来，参考线会变成一条槽） */
-  if (o.pcbRing) {
-    const ring = o.pcbRing.map(T);
+  const refRings = o.pcbRings || (o.pcbRing ? [o.pcbRing] : []);
+  if (refRings.length) {
     if (o.refLine) {
       L.push('G04 --- PCB 外形参考（会被切成槽）---*');
       L.push('G54D11*');
-      L.push('X' + gv(ring[0][0]) + 'Y' + gv(ring[0][1]) + 'D02*');
-      for (let i = 1; i < ring.length; i++) L.push('X' + gv(ring[i][0]) + 'Y' + gv(ring[i][1]) + 'D01*');
-      L.push('X' + gv(ring[0][0]) + 'Y' + gv(ring[0][1]) + 'D01*');
+      for (const rr of refRings) {
+        const ring = rr.map(T);
+        if (ring.length < 3) continue;
+        L.push('X' + gv(ring[0][0]) + 'Y' + gv(ring[0][1]) + 'D02*');
+        for (let i = 1; i < ring.length; i++) L.push('X' + gv(ring[i][0]) + 'Y' + gv(ring[i][1]) + 'D01*');
+        L.push('X' + gv(ring[0][0]) + 'Y' + gv(ring[0][1]) + 'D01*');
+      }
     } else {
-      const bb = Geo.bbox([ring]);
+      const bb = Geo.bbox(refRings.map(r => r.map(T)));
       L.push('G04 PCB 外形范围 ' + bb.w.toFixed(3) + ' x ' + bb.h.toFixed(3) +
         ' mm, 左下 (' + bb.x0.toFixed(3) + ',' + bb.y0.toFixed(3) + ') 仅注释, 不画参考线*');
     }
@@ -1403,6 +1424,7 @@ const KIND = {
 const S = {
   layers: [],
   pasteIdx: -1,
+  paste2Idx: -1,
   outlineIdx: -1,
   outs: [],
   ctx: null,
@@ -1495,6 +1517,22 @@ function refreshLayers() {
     }
     sel.value = String(S.pasteIdx);
   }
+
+  /* 板二开孔层：只允许再选一层锡膏层（不含已选作板一的那层） */
+  const sel2 = $('paste2Layer');
+  sel2.innerHTML = '<option value="">不使用</option>';
+  S.layers.forEach((l, i) => {
+    if (i === S.pasteIdx) return;
+    if (l.kind !== 'top_paste' && l.kind !== 'bot_paste') return;
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = shortName(l.name) + '  ·  ' + KIND[l.kind].label;
+    sel2.appendChild(o);
+  });
+  if (sel2.options.length < 2) S.paste2Idx = -1;
+  if (S.paste2Idx >= 0 && (S.paste2Idx === S.pasteIdx || !S.layers[S.paste2Idx])) S.paste2Idx = -1;
+  sel2.value = S.paste2Idx >= 0 ? String(S.paste2Idx) : '';
+
   S.outlineIdx = S.layers.findIndex(l => l.kind === 'outline');
   onParamsChanged();
 }
@@ -1502,6 +1540,123 @@ function refreshLayers() {
 /* =============================================================
  * 7. 参数 / 计算
  * ============================================================= */
+/* 板二自动找板框：在未被板一占用的 GKO 里挑尺寸最接近板二开孔层包围盒的那个 */
+function pickOutlineFor(pasteRec, used) {
+  const b = pasteRec && pasteRec.parsed ? pasteRec.parsed.bbox : null;
+  let best = -1, bestD = Infinity;
+  S.layers.forEach((l, i) => {
+    if (l.kind !== 'outline' || used.indexOf(i) >= 0) return;
+    const bb = l.parsed.bbox;
+    const d = b ? Math.abs(bb.w - b.w) + Math.abs(bb.h - b.h) : 0;
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  return best;
+}
+
+/* 平移一份图元：几何跟着走，键值仍按原（未平移）坐标算，改间距不会让屏蔽清单失配 */
+function shiftPrim(pr, dx, dy, meta) {
+  const q = Object.assign({}, pr);
+  q.kx = pr.x; q.ky = pr.y;
+  q.kbox = primBox(pr, null);
+  q.pid = meta.id;
+  q.pname = meta.name;
+  q.pkind = meta.kind;
+  if (pr.t === 'f') { q.x = pr.x + dx; q.y = pr.y + dy; }
+  else if (pr.t === 'l') { q.pts = (pr.pts || []).map(p => [p[0] + dx, p[1] + dy]); }
+  else { q.rings = (pr.rings || []).map(r => r.map(p => [p[0] + dx, p[1] + dy])); }
+  return q;
+}
+
+/* 纯函数：按间距把多块板排成一排（dir='h' 左右 / 'v' 上下），整组居中
+   返回 { place:[{dx,dy}], rings:[平移后板框], size:[宽,高], bbox } */
+function layoutPanels(rawRings, gap, dir) {
+  const gapV = Math.max(0, gap || 0);
+  const boxes = rawRings.map(r => Geo.bbox([r]));
+  const sizes = boxes.map(b => (dir === 'v' ? b.h : b.w));
+  const total = sizes.reduce((a, s) => a + s, 0) + gapV * Math.max(0, rawRings.length - 1);
+  let cur = -total / 2;
+  const place = boxes.map(b => {
+    const sz = dir === 'v' ? b.h : b.w;
+    const mid = cur + sz / 2;
+    cur += sz + gapV;
+    return {
+      dx: dir === 'v' ? -(b.x0 + b.x1) / 2 : mid - (b.x0 + b.x1) / 2,
+      dy: dir === 'v' ? mid - (b.y0 + b.y1) / 2 : -(b.y0 + b.y1) / 2
+    };
+  });
+  const rings = rawRings.map((r, k) => r.map(p => [p[0] + place[k].dx, p[1] + place[k].dy]));
+  const bbox = Geo.bbox(rings);
+  return { place, rings, size: [bbox.w, bbox.h], bbox };
+}
+
+/* 生成上下文：1~2 块板按间距拼成板组，统一到组中心，输出一张钢网的合并图元 */
+function compute() {
+  const P = readParams();
+  const gap = Math.max(0, num('gap2', 10));
+  const dir = $('gapDir') ? $('gapDir').value : 'h';
+
+  /* 1) 每块板的板框（未平移）+ 开孔图元 */
+  const items = [];
+  const specs = [{ pi: S.pasteIdx, oi: S.outlineIdx }];
+  if (S.paste2Idx >= 0 && S.paste2Idx !== S.pasteIdx && S.layers[S.paste2Idx]) {
+    specs.push({ pi: S.paste2Idx, oi: pickOutlineFor(S.layers[S.paste2Idx], [S.pasteIdx, S.outlineIdx, S.paste2Idx]) });
+  }
+  specs.forEach((sp, k) => {
+    const pl = S.layers[sp.pi];
+    let raw = null, srcName = '';
+    if (k === 0 && P.outlineSrc === 'manual') {
+      raw = Geo.ccw(Geo.rect(0, 0, P.manW, P.manH));
+      srcName = '手动矩形 ' + P.manW + '×' + P.manH;
+    } else {
+      const ol = S.layers[sp.oi];
+      if (ol) { raw = extractOutline(ol.parsed.prims); if (raw) srcName = ol.name; }
+      if (!raw && pl && pl.parsed.bbox) {
+        const b = pl.parsed.bbox;
+        raw = Geo.ccw(Geo.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.w, b.h));
+        srcName = '（由 ' + pl.name + ' 包围盒推算）';
+      }
+    }
+    if (!raw) return;
+    items.push({ raw, srcName, paste: pl, tag: 'AB'[k] || 'B' });
+  });
+  if (!items.length) {
+    items.push({
+      raw: Geo.ccw(Geo.rect(0, 0, P.manW, P.manH)), srcName: '手动矩形 ' + P.manW + '×' + P.manH,
+      paste: null, tag: 'A'
+    });
+  }
+
+  /* 2) 按间距排列（纯函数，便于 node 自检） */
+  const lay = layoutPanels(items.map(it => it.raw), gap, dir);
+
+  /* 3) 逐块平移板框 + 开孔图元；整组并集中心精确归零 */
+  const off = [(lay.bbox.x0 + lay.bbox.x1) / 2, (lay.bbox.y0 + lay.bbox.y1) / 2];
+  const pcbRings = lay.rings.map(r => r.map(p => [p[0] - off[0], p[1] - off[1]]));
+  const prims = [], names = [];
+  items.forEach((it, k) => {
+    const dx = lay.place[k].dx - off[0], dy = lay.place[k].dy - off[1];
+    names.push(it.tag + '：' + (it.srcName || '—'));
+    if (!it.paste) return;
+    const meta = { id: it.tag, name: it.paste.name, kind: it.paste.kind };
+    for (const pr of it.paste.parsed.prims) prims.push(shiftPrim(pr, dx, dy, meta));
+  });
+  const unionW = lay.size[0], unionH = lay.size[1];
+  const pocket = Geo.offset(Geo.ccw(Geo.rect(0, 0, unionW, unionH)), P.clear);
+
+  const v = validateParams(P, pocket);
+  const ctx = {
+    P, pcb: pcbRings[0], pcbRings, pocket, center: [0, 0],
+    raw: pcbRings[0], srcName: names.join(' ｜ '),
+    paste: items[0].paste, pastePrims: prims,
+    panels: items.length, panelRings: pcbRings.length,
+    pcbSize: [unionW, unionH],
+    valid: v.ok, validText: v.text, zs: v.zs, zb: v.zb,
+    warnings: v.warnings || [], warnN: (v.warnings || []).length
+  };
+  S.ctx = ctx;
+  return ctx;
+}
+
 function num(id, def) {
   const v = parseFloat($(id).value);
   return isNaN(v) ? def : v;
@@ -1509,7 +1664,7 @@ function num(id, def) {
 function readParams() {
   return {
     stW: num('stW', 100), stH: num('stH', 100),
-    holeD: num('holeD', 1.5), holeOff: num('holeOff', 5),
+    holeD: num('holeD', 1.5), holeOff: num('holeOff', 2.5),
     stT: num('stT', 0.1), stClear: num('stClear', 0.1), apScale: num('apScale', 1), mirrorB: $('mirrorB').checked,
     refLine: $('refLine').checked,
     plW: num('plW', 120), plH: num('plH', 120), plT: num('plT', 2), baseT: num('baseT', 0),
@@ -1522,47 +1677,26 @@ function readParams() {
   };
 }
 
-/* 生成上下文：居中后的板框、外扩腔体、开孔图元 */
-function compute() {
-  const P = readParams();
-  let raw = null, srcName = '';
-  if (P.outlineSrc === 'auto') {
-    const ol = S.layers[S.outlineIdx];
-    if (ol) { raw = extractOutline(ol.parsed.prims); srcName = ol.name; }
-    if (!raw) {
-      const pl = S.layers[S.pasteIdx];
-      if (pl && pl.parsed.bbox) {
-        const b = pl.parsed.bbox;
-        raw = Geo.ccw(Geo.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.w, b.h));
-        srcName = '（由 ' + pl.name + ' 包围盒推算）';
-      }
-    }
-  }
-  if (!raw) {
-    raw = Geo.ccw(Geo.rect(0, 0, P.manW, P.manH));
-    srcName = '手动矩形 ' + P.manW + '×' + P.manH;
-  }
-  const bb = Geo.bbox([raw]);
-  const center = [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2];
-  const pcb = raw.map(p => [p[0] - center[0], p[1] - center[1]]);
-  const pocket = Geo.offset(pcb, P.clear);
-
-  const paste = S.layers[S.pasteIdx];
-  const v = validateParams(P, pocket);
-  const ctx = {
-    P, pcb, pocket, center, raw, srcName,
-    paste, pastePrims: paste ? paste.parsed.prims : [],
-    pcbSize: [bb.w, bb.h],
-    valid: v.ok, validText: v.text, zs: v.zs, zb: v.zb,
-    warnings: v.warnings || [], warnN: (v.warnings || []).length
-  };
-  S.ctx = ctx;
-  return ctx;
+/* 按当前板组（含间距）把钢网 / 夹具外形一键适配，向上取 5mm 整 */
+function fitStencilSize() {
+  const c = compute();
+  const P = c.P;
+  const up = v => Math.max(20, Math.ceil(v / 5) * 5);
+  const stW = up(c.pcbSize[0] + 2 * P.clear + 2 * P.holeOff + 4);
+  const stH = up(c.pcbSize[1] + 2 * P.clear + 2 * P.holeOff + 4);
+  $('stW').value = stW; $('stH').value = stH;
+  if (num('plW', 120) < stW + 20) $('plW').value = stW + 20;
+  if (num('plH', 120) < stH + 20) $('plH').value = stH + 20;
+  onParamsChanged();
+  log('钢网按板组适配：' + stW + ' × ' + stH + ' mm（板组 ' + c.pcbSize[0].toFixed(2) + '×' +
+    c.pcbSize[1].toFixed(2) + '，夹具 ' + $('plW').value + '×' + $('plH').value + '）', 'ok');
 }
 
 function onParamsChanged() {
   const c = compute();
-  $('pcbSize').textContent = c.pcbSize[0].toFixed(2) + ' × ' + c.pcbSize[1].toFixed(2) + ' mm';
+  $('pcbSize').textContent = c.pcbSize[0].toFixed(2) + ' × ' + c.pcbSize[1].toFixed(2) + ' mm' +
+    (c.panels > 1 ? '（' + c.panels + ' 块拼版）' : '');
+  if ($('panelN')) $('panelN').textContent = String(c.panels || 1);
   const nAll = c.paste ? c.pastePrims.filter(p => p.t === 'f' || p.t === 'r').length : 0;
   const nEx = exclMatch();
   $('apCount').textContent = c.paste ? String(nAll - nEx) + (nEx ? '（屏蔽 ' + nEx + '）' : '') : '0';
@@ -1687,10 +1821,12 @@ function render2d() {
     ctx.setLineDash([]);
   }
 
-  /* PCB 外形 */
-  poly(c.pcb);
-  ctx.fillStyle = 'rgba(55,210,155,0.16)'; ctx.fill();
-  ctx.strokeStyle = '#37d29b'; ctx.lineWidth = 1.2; ctx.stroke();
+  /* PCB 外形（拼版时逐块画，中间留出间距） */
+  for (const rg of (c.pcbRings || [c.pcb])) {
+    poly(rg);
+    ctx.fillStyle = 'rgba(55,210,155,0.16)'; ctx.fill();
+    ctx.strokeStyle = '#37d29b'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
 
   /* 开孔（面积比 / 宽厚比不达标的标红，接近阈值的标黄） */
   ctx.lineWidth = 0.6;
@@ -1787,7 +1923,8 @@ function render2d() {
   ctx.fillStyle = '#4da3ff';
   ctx.fillText('钢网 ' + P.stW + ' × ' + P.stH, X(-P.stW / 2) + 4, Y(P.stH / 2) + 12);
   ctx.fillStyle = '#37d29b';
-  ctx.fillText('PCB ' + c.pcbSize[0].toFixed(1) + ' × ' + c.pcbSize[1].toFixed(1), X(-c.pcbSize[0] / 2) + 4, Y(-c.pcbSize[1] / 2) + 12);
+  ctx.fillText('PCB ' + c.pcbSize[0].toFixed(1) + ' × ' + c.pcbSize[1].toFixed(1) +
+    (c.panels > 1 ? '（' + c.panels + ' 块拼版）' : ''), X(-c.pcbSize[0] / 2) + 4, Y(-c.pcbSize[1] / 2) + 12);
   ctx.fillStyle = '#ff7a7a';
   ctx.fillText('Ø' + P.holeD + ' / 距边 ' + P.holeOff, X(hx) + 6, Y(hy) + 4);
 }
@@ -2049,7 +2186,10 @@ function render3d() {
   const oPcb = [0, 0, ex * 6];
   const oSt = [lat, lat, gap * 1.2];
 
-  const mPcb = extrudeMesh([Geo.ccw(c.pcb)], zb + 0.002, zs - 0.002);
+  const mPcb = [];
+  for (const rg of (c.pcbRings || [c.pcb])) {
+    for (const t of extrudeMesh([Geo.ccw(rg)], zb + 0.002, zs - 0.002)) mPcb.push(t);
+  }
   const mSt = buildStencilSolid(P, zs);
   const fx = buildFixture(P, c.pocket);
 
@@ -2249,9 +2389,11 @@ function assemblyCanvas(c, W, H) {
   ctx.fillStyle = 'rgba(77,163,255,0.10)'; ctx.fill();
   ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 1.8; ctx.stroke();
 
-  path(c.pcb);
-  ctx.fillStyle = 'rgba(55,210,155,0.16)'; ctx.fill();
-  ctx.strokeStyle = '#37d29b'; ctx.lineWidth = 1.6; ctx.stroke();
+  for (const rg of (c.pcbRings || [c.pcb])) {
+    path(rg);
+    ctx.fillStyle = 'rgba(55,210,155,0.16)'; ctx.fill();
+    ctx.strokeStyle = '#37d29b'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
 
   for (const r of notchRects(P, c.pocket)) {
     path(r);
@@ -2332,6 +2474,10 @@ function buildReadme(c, P, stFiles) {
   L.push('');
   L.push('==== 一、PCB ====');
   L.push('外形：' + p2(c.pcbSize[0]) + ' × ' + p2(c.pcbSize[1]) + ' mm（板框来源：' + (c.srcName || '—') + '）');
+  if (c.panels > 1) {
+    L.push('拼版：' + c.panels + ' 块板，间距 ' + (c.P.gap2 || num('gap2', 10)) + ' mm，' +
+      ($('gapDir') && $('gapDir').value === 'v' ? '上下叠放' : '左右并排') + '（共用一张钢网、一个夹具腔）');
+  }
   L.push('板厚：' + P.pcbT + ' mm');
   L.push('锡膏开孔层：' + (c.paste ? c.paste.name : '—') + '，开孔 ' + a.n + ' 个' +
     (a.exclN ? '（另有 ' + a.exclN + ' 个焊盘已屏蔽、不开孔）' : ''));
@@ -2413,41 +2559,52 @@ function showOuts(list) {
   }
 }
 
+/* 合并图元按锡膏层分组：两块板都是顶层锡膏时 → 只出 1 个钢网文件 */
+function stencilGroups(c) {
+  const g = new Map();
+  for (const pr of c.pastePrims) {
+    const k = pr.pkind === 'bot_paste' ? 'bot' : 'top';
+    if (!g.has(k)) g.set(k, { kind: k, prims: [], names: [] });
+    const e = g.get(k);
+    e.prims.push(pr);
+    if (pr.pname && e.names.indexOf(pr.pname) < 0) e.names.push(pr.pname);
+  }
+  return Array.from(g.values()).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'top' ? -1 : 1));
+}
+
 /* 静默刷新「导出的钢网 Gerber」页签：只算不下载，参数一改图就跟着变 */
 function silentPreview() {
   try {
     const c = compute();
     if (!c || !c.valid) return;
-    const sel = S.layers[S.pasteIdx];
-    if (!sel) return;
-    const mirror = sel.kind === 'bot_paste' && $('mirrorB').checked;
-    const r = stencilGerber(c.P, sel.parsed.prims, c.center, {
-      pcbRing: c.pcb, mirror, layerName: sel.name, refLine: c.P.refLine
+    const gs = stencilGroups(c);
+    if (!gs.length) return;
+    const g = gs[0];
+    const bot = g.kind === 'bot';
+    const r = stencilGerber(c.P, g.prims, c.center, {
+      pcbRings: c.pcbRings, mirror: bot && c.P.mirrorB, layerName: g.names.join(' + '), refLine: c.P.refLine
     });
-    setGerberPreview('钢网_' + (sel.kind === 'bot_paste' ? '底层' : '顶层') + '_' + c.P.stW + 'x' + c.P.stH + '.gbr', r.text);
+    setGerberPreview('钢网_' + (bot ? '底层' : '顶层') + '_' + c.P.stW + 'x' + c.P.stH + '.gbr', r.text);
   } catch (e) { /* 参数未就绪时忽略 */ }
 }
 
 function buildStencil(c) {
   const P = c.P;
   const out = [];
-  const push = (layerRec, suffix, mirror) => {
-    if (!layerRec) return;
-    const r = stencilGerber(P, layerRec.parsed.prims, c.center, {
-      pcbRing: c.pcb, mirror, layerName: layerRec.name, refLine: P.refLine, excl: isExcl
+  for (const g of stencilGroups(c)) {
+    const bot = g.kind === 'bot';
+    const r = stencilGerber(P, g.prims, c.center, {
+      pcbRings: c.pcbRings, mirror: bot && P.mirrorB, layerName: g.names.join(' + '), refLine: P.refLine, excl: isExcl
     });
-    const f = saveBlob('钢网_' + suffix + '_' + P.stW + 'x' + P.stH + '.gbr', r.text, 'text/plain');
+    const f = saveBlob('钢网_' + (bot ? '底层' : '顶层') + '_' + P.stW + 'x' + P.stH + '.gbr', r.text, 'text/plain');
     f.text = r.text;
     out.push(f);
     setGerberPreview(f.name, r.text);
     log('钢网文件：' + f.name + '（开孔 ' + r.stats.flashes + ' + 多边形 ' + r.stats.regions +
-      '，孔径种类 ' + r.stats.apertures + (r.stats.excl ? '，屏蔽 ' + r.stats.excl + ' 个焊盘' : '') + '）', 'ok');
-  };
-  const sel = S.layers[S.pasteIdx];
-  if (sel) push(sel, (sel.kind === 'bot_paste' ? '底层' : '顶层'), sel.kind === 'bot_paste' && P.mirrorB);
-  /* 若同时导入了两层，一并输出 */
-  const other = S.layers.find((l, i) => i !== S.pasteIdx && (l.kind === 'top_paste' || l.kind === 'bot_paste'));
-  if (other) push(other, (other.kind === 'bot_paste' ? '底层' : '顶层'), other.kind === 'bot_paste' && P.mirrorB);
+      '，孔径种类 ' + r.stats.apertures + (r.stats.excl ? '，屏蔽 ' + r.stats.excl + ' 个焊盘' : '') +
+      (c.panels > 1 ? '，' + c.panels + ' 块板拼版' : '') + '）', 'ok');
+  }
+  if (!out.length) log('还没有可用的钢网开孔层（GTP / GBP）', 'wr');
   return out;
 }
 
@@ -2558,7 +2715,13 @@ function bindEvents() {
     if (f && f.length) readFiles(f);
   });
 
-  $('pasteLayer').addEventListener('change', e => { S.pasteIdx = +e.target.value; onParamsChanged(); });
+  $('pasteLayer').addEventListener('change', e => { S.pasteIdx = +e.target.value; refreshLayers(); });
+  $('paste2Layer').addEventListener('change', e => {
+    S.paste2Idx = e.target.value === '' ? -1 : +e.target.value;
+    onParamsChanged();
+  });
+  ['gap2'].forEach(id => $(id).addEventListener('input', onParamsChanged));
+  $('gapDir').addEventListener('change', onParamsChanged);
   $('outlineSrc').addEventListener('change', () => {
     $('manualRow').hidden = $('outlineSrc').value !== 'manual';
     onParamsChanged();
@@ -2573,6 +2736,7 @@ function bindEvents() {
   $('refLine').addEventListener('change', onParamsChanged);
 
   $('btnAll').addEventListener('click', () => doGenerate('all'));
+  $('btnFit').addEventListener('click', fitStencilSize);
   $('btnStencil').addEventListener('click', () => doGenerate('stencil'));
   $('btnStl').addEventListener('click', () => doGenerate('stl'));
   $('btnZip').addEventListener('click', doPackage);
@@ -2764,8 +2928,14 @@ function loadDemo() {
 
   S.layers = [];
   S.pasteIdx = -1;
+  S.paste2Idx = -1;
   addLayer('Gerber_BoardOutlineLayer.GKO', gko);
   addLayer('Gerber_TopPasteMaskLayer.GTP', gtp);
+  /* 第二块板（示例：同一设计整体平移 60mm，模拟 pcb25 + pcb25_1） */
+  const sh = 60;
+  const shiftX = t => t.replace(/(\D)X(-?\d+)(?=Y)/g, (m, pre, d) => pre + 'X' + (parseInt(d, 10) + Math.round(sh * 1e5)));
+  addLayer('Gerber_BoardOutlineLayer_1.GKO', shiftX(gko));
+  addLayer('Gerber_TopPasteMaskLayer_1.GTP', shiftX(gtp));
   S.pasteIdx = 1;
   const sel = $('pasteLayer');
   refreshLayers();
@@ -2773,7 +2943,7 @@ function loadDemo() {
   S.pasteIdx = 1;
   V2.fit = false; V3.fit = false;
   onParamsChanged();
-  log('已载入内置示例：PCB25 真实 Gerber（GKO + GTP，91 开孔，45×25mm）', 'ok');
+  log('已载入内置示例：PCB25（GKO + GTP + 板二副本，91 开孔，45×25mm）；「板二开孔层」选另一层即可拼版', 'ok');
   silentPreview();
 }
 
@@ -2796,7 +2966,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 if (typeof globalThis !== 'undefined') {
   globalThis.TOOL = { Geo, MeshBuilder, parseGerber, extractOutline, chainLoops, buildFixture, buildStencilSolid,
     extrudeMesh, stlBinary, meshVolume, stencilGerber, validateParams, postPositions, pointInRing,
-    apertureAudit, notchRects, zipStore, crc32, buildReadme, apKey, primBox, apHit };
+    apertureAudit, notchRects, zipStore, crc32, buildReadme, apKey, primBox, apHit,
+    layoutPanels, shiftPrim, stencilGroups, pickOutlineFor };
 }
 
 </script>
