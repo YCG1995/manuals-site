@@ -32,10 +32,10 @@ body {
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 
-/* ===== 顶栏 ===== */
+/* ===== 顶栏（只保留高频操作 + ?） ===== */
 header {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 14px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
   background: linear-gradient(180deg, #1b212d, #151a23);
   border-bottom: 1px solid var(--line);
   flex: 0 0 auto;
@@ -56,32 +56,73 @@ header {
 .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
 .btn.danger:hover:not(:disabled) { border-color: #a84444; background: #3a2226; }
 .icon-btn { min-width: 28px; padding: 4px 6px; font-size: 14px; line-height: 1.1; }
+.help-fab {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%;
+  border: 1px solid #4a5873; background: #1d2534; color: #c7d3e6;
+  font-size: 15px; font-weight: 700; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.help-fab:hover { border-color: var(--accent); background: #3a2c1a; color: var(--accent); }
 
-/* ===== 主体 ===== */
-main { flex: 1 1 auto; display: flex; min-height: 0; }
-aside#panel {
-  width: 372px; flex: 0 0 372px;
-  background: var(--panel);
-  border-right: 1px solid var(--line);
-  overflow-y: auto;
-  padding: 10px 10px 44px;
-}
-aside#panel::-webkit-scrollbar { width: 8px; }
-aside#panel::-webkit-scrollbar-thumb { background: #2b3446; border-radius: 4px; }
+/* ===== 主体：3D 视图占满，不再有固定左侧栏 ===== */
+main { flex: 1 1 auto; min-height: 0; position: relative; }
+#viewport { position: absolute; inset: 0; background: #13161d; overflow: hidden; }
+#glcanvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
 
-.card {
-  background: var(--panel2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 10px 12px;
-  margin-bottom: 9px;
+/* 3D 视图内的图标栏 */
+#viewDock {
+  position: absolute; left: 12px; top: 12px; z-index: 20;
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 5px; border-radius: 12px;
+  background: rgba(20, 25, 36, .82); border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .38);
+  backdrop-filter: blur(8px);
 }
-.card h3 {
-  margin: 0 0 8px; font-size: 12px; font-weight: 700;
-  color: var(--muted); letter-spacing: .5px;
-  display: flex; align-items: center; gap: 6px;
+.dock-btn {
+  width: 46px; height: 44px; padding: 3px 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: #a9b6ca; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
 }
-.card h3::before { content: ""; width: 3px; height: 11px; background: var(--accent); border-radius: 2px; }
+.dock-btn svg { width: 19px; height: 19px; display: block; }
+.dock-btn span { font-size: 10px; line-height: 1.1; letter-spacing: .3px; }
+.dock-btn:hover { background: #242d3e; color: #e8edf6; }
+.dock-btn.active { background: #33281a; border-color: #7b5a31; color: var(--accent); }
+
+/* 浮动面板：一次只开一个，可收起 / 关闭 */
+.dock-panel {
+  position: absolute; left: 74px; top: 12px; bottom: 12px; width: 336px;
+  max-width: calc(100% - 88px);
+  z-index: 19; display: none; flex-direction: column;
+  background: rgba(23, 28, 37, .97); border: 1px solid var(--line);
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5);
+  backdrop-filter: blur(8px);
+}
+.dock-panel.open { display: flex; }
+.dock-panel.collapsed { bottom: auto; }
+.dock-panel.collapsed #panelBody { display: none; }
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px 7px 12px; border-bottom: 1px solid var(--line);
+  background: rgba(27, 33, 45, .9); flex: 0 0 auto; user-select: none;
+}
+.dock-panel.collapsed .panel-head { border-bottom: 0; }
+.panel-head b { font-size: 12.5px; letter-spacing: .3px; color: #dbe3f1; }
+.panel-actions { display: flex; gap: 4px; }
+.panel-mini {
+  padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line);
+  background: #1b2230; color: var(--muted); font-size: 11.5px; cursor: pointer;
+}
+.panel-mini:hover { color: var(--text); border-color: #46536d; }
+#panelBody { flex: 1 1 auto; overflow-y: auto; padding: 10px 11px 16px; }
+#panelBody::-webkit-scrollbar { width: 8px; }
+#panelBody::-webkit-scrollbar-thumb { background: #2b3446; border-radius: 4px; }
+.pane { display: none; }
+.pane.active { display: block; }
+
 .sec-title {
   margin: 11px 0 5px; padding-top: 8px;
   border-top: 1px dashed #2b3548;
@@ -99,27 +140,23 @@ aside#panel::-webkit-scrollbar-thumb { background: #2b3446; border-radius: 4px; 
 .row textarea { resize: vertical; min-height: 54px; }
 .row input:focus, .row select:focus, .row textarea:focus { border-color: var(--accent2); }
 .row input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
-.row.two { gap: 10px; flex-wrap: wrap; }
 .check { display: flex; align-items: center; gap: 6px; margin: 6px 0; cursor: pointer; user-select: none; font-size: 12.5px; }
 .check input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
-.check span.tip { color: var(--muted); font-size: 12px; }
-.hintline { color: var(--muted); font-size: 11.5px; margin: 5px 0 0; line-height: 1.55; }
+.mode-status { color: var(--muted); font-size: 11.5px; margin: 5px 0 0; line-height: 1.55; }
 .value-badge { color: var(--accent); font-variant-numeric: tabular-nums; }
 .tip { color: var(--muted); font-size: 12px; }
 .mono { font-variant-numeric: tabular-nums; letter-spacing: .3px; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .inline-num { width: 50px; padding: 1px 4px; background: #121722; border: 1px solid var(--line); border-radius: 4px; }
 
-/* 模型信息条 */
-.model-card { padding: 9px 12px; }
+/* 模型信息 */
 .model-head { display: flex; align-items: center; gap: 8px; }
-.model-head h3 { margin: 0; }
-.file-chip { margin-left: auto; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text); }
+.file-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text); }
 .kv-line { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 .kv-line span:empty { display: none; }
 
 /* 内容 tabs */
-.tabs { display: flex; gap: 0; margin-bottom: 8px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
+.tabs { display: flex; margin-bottom: 8px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
 .tabs button { flex: 1; padding: 6px 0; background: #141925; border: 0; cursor: pointer; color: var(--muted); transition: background .15s; }
 .tabs button:hover { color: var(--text); }
 .tabs button.active { background: var(--accent); color: #1b1205; font-weight: 700; }
@@ -161,7 +198,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .pad { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .pad > div { display: flex; gap: 2px; }
 .pad .btn { min-width: 30px; padding: 3px 6px; }
-.nudge-tip { color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.nudge-step { color: var(--muted); font-size: 12px; }
 
 .seg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
 .seg label { flex: 1; text-align: center; cursor: pointer; color: var(--muted); font-size: 12px; }
@@ -170,7 +207,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .seg span { display: block; padding: 5px 0; }
 
 /* 列表 */
-.item-list { list-style: none; margin: 0; padding: 0; max-height: 170px; overflow-y: auto; }
+.item-list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
 .item-list li {
   display: flex; align-items: center; gap: 6px;
   padding: 6px 8px; border-radius: 6px; cursor: pointer; margin-bottom: 4px;
@@ -178,33 +215,38 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 }
 .item-list li:hover { border-color: #3b4760; }
 .item-list li.active { border-color: var(--accent); background: #221c14; }
-.item-list li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-list li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
 .item-list li .meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .item-list li .sw { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; border: 1px solid rgba(255,255,255,.35); }
 .empty-tip { color: var(--muted); font-size: 12px; padding: 6px 2px; }
+.item-list li .act { flex: 0 0 auto; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: #7f8ca3; border-radius: 4px; cursor: pointer; font-size: 12px; line-height: 20px; text-align: center; }
+.item-list li .act:hover { background: #283143; color: #dfe6f2; }
+.item-list li .act.on { color: var(--accent); }
+.item-list li.hidden-item { opacity: .5; }
+.item-list li.hidden-item .nm { text-decoration: line-through; }
+.item-list li input.sel-chk { width: 14px; height: 14px; flex: 0 0 14px; accent-color: var(--accent2); cursor: pointer; margin: 0; }
+.item-list li.selected { box-shadow: inset 2px 0 0 var(--accent2); }
+.rename-input { width: 100%; background: #121722; border: 1px solid var(--accent2); border-radius: 4px; padding: 1px 4px; color: var(--text); }
 
-/* ===== 视口 ===== */
-#viewport { flex: 1 1 auto; position: relative; min-width: 0; background: #13161d; }
-#glcanvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
-#hint { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; pointer-events: none; }
-#hint .q { pointer-events: auto; width: 22px; height: 22px; font-size: 12px; background: rgba(20,25,37,.85); }
+/* 视口浮层 */
+#viewBtns { position: absolute; right: 12px; top: 12px; z-index: 14; display: flex; gap: 6px; }
+#viewBtns .btn { background: rgba(20,25,36,.82); backdrop-filter: blur(6px); }
 #viewStats {
   position: absolute; left: 12px; bottom: 10px;
   color: var(--muted); font-size: 12px; pointer-events: none;
   text-shadow: 0 1px 3px #000;
   background: rgba(10,13,18,.55); padding: 4px 10px; border-radius: 5px;
 }
-#viewBtns { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
 #dropMask {
   position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
   background: rgba(255,154,60,.12); border: 2px dashed var(--accent); border-radius: 8px;
-  font-size: 18px; font-weight: 700; color: var(--accent); pointer-events: none;
+  font-size: 18px; font-weight: 700; color: var(--accent); pointer-events: none; z-index: 30;
 }
 #dropMask.show { display: flex; }
 
-/* 截面视图面板 */
+/* 截面视图面板（可折叠） */
 #sectionPanel {
-  position: absolute; right: 12px; bottom: 44px;
+  position: absolute; right: 12px; bottom: 44px; z-index: 14;
   width: 324px; max-width: calc(100% - 24px);
   background: rgba(20,25,36,.94); border: 1px solid var(--line);
   border-radius: 10px; overflow: hidden;
@@ -219,7 +261,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 }
 #sectionPanel.collapsed { width: auto; }
 #sectionPanel.collapsed .sec-head { border-bottom: 0; gap: 12px; padding: 7px 10px; }
-#sectionPanel .sec-head .q { width: 14px; height: 14px; font-size: 10px; }
 #sectionBody.collapsed { display: none; }
 #sectionCanvas { display: block; width: 100%; height: auto; background: #0d1117; }
 .sec-slider { display: flex; align-items: center; gap: 8px; padding: 5px 10px 8px; font-size: 11.5px; color: var(--muted); }
@@ -242,34 +283,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .kv .k { color: var(--muted); white-space: nowrap; }
 .kv .v { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ===== 悬浮提示（? 徽标 + 气泡） ===== */
-.q {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 15px; height: 15px; flex: 0 0 15px;
-  border-radius: 50%;
-  border: 1px solid #4a5873; background: #1d2534; color: #aab7cd;
-  font-size: 10.5px; font-weight: 700; line-height: 1;
-  cursor: help; user-select: none; vertical-align: 1px;
-  transition: background .15s, border-color .15s, color .15s;
-}
-.q:hover { border-color: var(--accent); background: #3a2c1a; color: var(--accent); }
-label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
-#tipBubble {
-  position: fixed; left: 0; top: 0;
-  max-width: 280px; width: max-content;
-  padding: 7px 10px; border-radius: 7px;
-  background: #0e131c; border: 1px solid #3a4763; color: var(--text);
-  font-size: 12px; line-height: 1.55; white-space: pre-line;
-  box-shadow: 0 8px 24px rgba(0,0,0,.55);
-  pointer-events: none; opacity: 0; z-index: 200;
-  transition: opacity .12s;
-}
-#tipBubble.show { opacity: 1; }
-
 /* ===== 工程 / 印刷预检 ===== */
-.proj-row { align-items: center; margin-top: 6px; }
+.proj-row { align-items: center; margin-top: 8px; }
 .proj-row .btn { flex: 0 0 auto; }
-.proj-row .tip { flex: 1 1 auto; min-width: 0; font-size: 11px; }
 .pf-nozzle { margin: 2px 0 6px; }
 .pf-nozzle .lbl { flex: 0 0 86px; color: var(--muted); font-size: 12px; }
 .pf-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -284,16 +300,8 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
 .pf-list li.info { color: var(--muted); }
 .pf-list li.info .pf-ico { color: var(--accent2); }
 
-/* ===== 标签列表操作按钮 ===== */
-.item-list li .act { flex: 0 0 auto; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: #7f8ca3; border-radius: 4px; cursor: pointer; font-size: 12px; line-height: 20px; text-align: center; }
-.item-list li .act:hover { background: #283143; color: #dfe6f2; }
-.item-list li .act.on { color: var(--accent); }
-.item-list li .nm { cursor: text; }
-.item-list li.hidden-item { opacity: .5; }
-.item-list li.hidden-item .nm { text-decoration: line-through; }
-
 /* ===== 画布手柄 / 对齐辅助线 / 右键菜单 ===== */
-#handleLayer, #guides { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#handleLayer, #guides { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
 #handleLayer svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #handleLayer .hl-box { position: absolute; border: 1px dashed rgba(77,163,255,.85); pointer-events: none; box-sizing: border-box; }
 #handleLayer .hl-handle { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: rgba(20,25,37,.92); border: 1.5px solid var(--accent2); color: #cfe2ff; display: flex; align-items: center; justify-content: center; font-size: 12px; padding: 0; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
@@ -304,7 +312,7 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
 #guides .guide.v { width: 1px; top: 0; bottom: 0; }
 #guides .guide.h { height: 1px; left: 0; right: 0; }
 #guides .guide-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #4da3ff; box-shadow: 0 0 5px rgba(77,163,255,.9); }
-#rotBadge { position: absolute; display: none; padding: 2px 7px; border-radius: 5px; background: rgba(15,20,29,.92); border: 1px solid var(--line2); color: #ffd6ad; font-size: 11.5px; pointer-events: none; white-space: nowrap; transform: translate(-50%, -130%); }
+#rotBadge { position: absolute; display: none; padding: 2px 7px; border-radius: 5px; background: rgba(15,20,29,.92); border: 1px solid var(--line2); color: #ffd6ad; font-size: 11.5px; pointer-events: none; white-space: nowrap; transform: translate(-50%, -130%); z-index: 12; }
 #rotBadge.show { display: block; }
 #ctxMenu { position: fixed; z-index: 150; min-width: 168px; padding: 4px; border-radius: 8px; background: #1a202c; border: 1px solid var(--line2); box-shadow: 0 10px 32px rgba(0,0,0,.55); display: none; }
 #ctxMenu.show { display: block; }
@@ -313,15 +321,13 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
 #ctxMenu button:disabled { color: #5d6980; cursor: not-allowed; }
 #ctxMenu .sep { height: 1px; background: var(--line); margin: 4px 2px; }
 
-/* ===== 预设模板 / 批量与对齐 / 颜色清单 / 快捷键弹窗 ===== */
+/* ===== 预设模板 / 批量与对齐 / 颜色清单 ===== */
 .preset-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .preset-row > .lbl { flex: 0 0 60px; color: var(--muted); font-size: 12px; }
-.preset-ctl { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.preset-ctl select { flex: 1 1 auto; min-width: 0; background: #121722; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
-.preset-ctl .btn { flex: 0 0 auto; padding: 4px 6px; }
+.preset-ctl { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+.preset-ctl select { flex: 1 1 100%; min-width: 0; background: #121722; border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; }
+.preset-ctl .btn { flex: 1 1 auto; padding: 4px 6px; }
 .preset-save-row .file-row input[type=text] { flex: 1 1 auto; min-width: 0; background: #121722; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
-.item-list li input.sel-chk { width: 14px; height: 14px; flex: 0 0 14px; accent-color: var(--accent2); cursor: pointer; margin: 0; }
-.item-list li.selected { box-shadow: inset 2px 0 0 var(--accent2); }
 .batch-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
 .batch-head .batch-count { flex: 1 1 auto; color: var(--accent2); font-size: 12px; font-variant-numeric: tabular-nums; }
 .batch-head input[type=color] { width: 36px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: #121722; cursor: pointer; }
@@ -337,20 +343,32 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
 .color-summary .cs-hex { font-variant-numeric: tabular-nums; letter-spacing: .3px; }
 .color-summary .cs-meta { color: var(--muted); margin-left: auto; text-align: right; }
 .color-summary .cs-empty { color: var(--muted); font-size: 11.5px; padding: 3px 2px; }
-.modal-mask { position: fixed; inset: 0; background: rgba(5,8,13,.66); display: none; align-items: center; justify-content: center; z-index: 180; padding: 18px; }
+
+/* ===== 帮助弹窗（全部说明集中在这里） ===== */
+.modal-mask { position: fixed; inset: 0; background: rgba(5,8,13,.7); display: none; align-items: center; justify-content: center; z-index: 180; padding: 18px; }
 .modal-mask.show { display: flex; }
-.modal-card { width: min(560px, 100%); max-height: 86vh; overflow: auto; background: #1a202c; border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.6); padding: 14px 16px; }
-.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+.modal-card { width: min(760px, 100%); max-height: 88vh; overflow: auto; background: #1a202c; border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.6); padding: 14px 18px 18px; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; position: sticky; top: -14px; background: #1a202c; padding: 4px 0 8px; border-bottom: 1px solid var(--line); z-index: 2; }
+.help-intro { color: #a7b4c9; font-size: 12.5px; background: #151b26; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 10px 0 4px; }
+.help-sec { margin-top: 14px; }
+.help-sec h4 { margin: 0 0 6px; font-size: 13px; color: var(--accent); letter-spacing: .3px; }
+.help-sec ul { margin: 0; padding-left: 18px; }
+.help-sec li { margin: 4px 0; color: #cbd5e5; font-size: 12.5px; line-height: 1.6; }
 .help-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.help-table td { padding: 6px 8px; border-bottom: 1px solid rgba(44,53,71,.65); vertical-align: top; }
-.help-table td:first-child { color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; width: 38%; }
+.help-table td { padding: 5px 8px; border-bottom: 1px solid rgba(44,53,71,.65); vertical-align: top; color: #cbd5e5; }
+.help-table td:first-child { color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; width: 40%; }
 .help-table tr:last-child td { border-bottom: 0; }
 
 @media (max-width: 900px) {
-  main { flex-direction: column; }
-  aside#panel { width: 100%; flex: 0 0 auto; max-height: 46vh; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
-  #viewport { min-height: 54vh; }
-  #sectionPanel { width: 270px; }
+  .brand small { display: none; }
+  header { gap: 6px; padding: 7px 10px; }
+  header .btn { padding: 5px 9px; font-size: 12px; }
+  #viewDock { left: 8px; top: 8px; padding: 4px; }
+  .dock-btn { width: 42px; height: 42px; }
+  .dock-panel { left: 62px; top: 8px; bottom: 8px; width: min(336px, calc(100% - 78px)); }
+  #viewBtns { right: 8px; top: 8px; gap: 4px; }
+  #viewBtns .btn { padding: 4px 7px; }
+  #sectionPanel { width: 270px; bottom: 38px; }
 }
 
 </style>
@@ -359,345 +377,370 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
 
 <header>
   <div class="brand">3MF 表面标签<small>离线工具 · 表面换色 / 多色</small></div>
-  <span class="q" data-tip="导出 3MF：只把图案所在的表面换成标签颜色，不改变模型形状。&#10;Bambu 工程会转成标准多色 3MF（宿主灰 + 标签色）。">?</span>
   <div class="header-spacer"></div>
   <button class="btn small" id="btnUndo" disabled title="撤销 Ctrl+Z">↶ 撤销</button>
   <button class="btn small" id="btnRedo" disabled title="重做 Ctrl+Shift+Z">↷ 重做</button>
-  <button class="btn small" id="btnHelp" title="快捷键与操作说明">? 快捷键</button>
   <button class="btn" id="btnOpen">打开 3MF</button>
   <input type="file" id="fileInput" accept=".3mf,.zip,model/*" hidden>
   <button class="btn primary" id="btnExport" disabled>导出 3MF</button>
+  <button class="help-fab" id="btnHelp" title="帮助与全部说明（?）" aria-label="帮助与全部说明">?</button>
 </header>
 
 <main>
-  <aside id="panel">
-
-    <!-- 模型信息 -->
-    <div class="card model-card">
-      <div class="model-head">
-        <h3>模型 <span class="q" data-tip="支持拖入 .3mf 文件；Bambu Studio 工程也可直接打开。">?</span></h3>
-        <span class="file-chip" id="infoName">未加载</span>
-      </div>
-      <div class="kv-line">
-        <span id="infoMesh">—</span>
-        <span id="infoSize">—</span>
-        <span id="infoUnit">—</span>
-      </div>
-      <div id="infoWarn" class="warn" style="display:none"></div>
-      <div class="btn-row proj-row">
-        <button class="btn small" id="btnSaveProj" disabled title="保存模型与标签为工程文件">保存工程</button>
-        <button class="btn small" id="btnOpenProj" title="打开工程文件">打开工程</button>
-        <input type="file" id="projInput" accept=".json,.3mflabel" hidden>
-        <button class="btn small" id="btnCubeSample" title="加载内置 40×40×40 mm 立方体示例（顶面二维码 + 正面文字）">示例：立方体</button>
-        <span class="tip ellipsis" id="draftInfo"></span>
-      </div>
-    </div>
-
-    <!-- 印刷预检 -->
-    <div class="card" id="preflightCard">
-      <h3>印刷预检 <span class="q" data-tip="导出前自动检查：喷嘴与最小特征、标签是否超出表面、深度是否合理；导出时会自动做网格焊接与 T 形接缝修复。">?</span></h3>
-      <div class="row pf-nozzle">
-        <label class="lbl">喷嘴直径</label>
-        <div class="grow unit-input">
-          <input type="number" id="nozzleWidth" min="0.1" max="1.2" step="0.05" value="0.4">
-          <span>mm</span>
-        </div>
-      </div>
-      <ul class="pf-list" id="preflightList"></ul>
-      <div class="color-sum-title">颜色 / 材料清单 <span class="q" data-tip="按标签颜色汇总：每种颜色对应多少标签、多少换色/网格三角面。可导出 CSV 交给打印或采购人员核对耗材。">?</span></div>
-      <div id="colorSummary" class="color-summary"></div>
-      <div class="btn-row"><button class="btn small" id="btnExportColors" disabled title="导出各颜色的标签数量与三角面统计">导出颜色清单 CSV</button></div>
-    </div>
-
-    <!-- 标签内容 -->
-    <div class="card">
-      <h3>标签内容 <span class="q" data-tip="先选内容类型并设置，再到右侧模型表面单击放置。">?</span></h3>
-      <div class="preset-row">
-        <label class="lbl">模板预设</label>
-        <div class="grow preset-ctl">
-          <select id="presetSelect" title="选择常用标签模板"></select>
-          <button class="btn small" id="btnPresetApply" title="把所选预设应用到当前标签（未选中标签时应用为新标签模板）">应用</button>
-          <button class="btn small" id="btnPresetSave" title="把当前标签设置保存为自定义预设">保存当前…</button>
-          <button class="btn small" id="btnPresetDel" title="删除选中的自定义预设">删除</button>
-        </div>
-      </div>
-      <div class="row preset-save-row" id="presetSaveRow" style="display:none">
-        <label class="lbl">预设名称</label>
-        <div class="grow file-row">
-          <input type="text" id="presetName" maxlength="24" placeholder="例如：设备铭牌">
-          <button class="btn small primary" id="btnPresetSaveOk">保存</button>
-          <button class="btn small" id="btnPresetSaveCancel">取消</button>
-        </div>
-      </div>
-      <div class="tabs">
-        <button id="tabQr" class="active">二维码</button>
-        <button id="tabText">文字</button>
-        <button id="tabImg">图片</button>
-      </div>
-
-      <div class="sub active" id="secQr">
-        <div class="row">
-          <label class="lbl">编码内容</label>
-          <div class="grow"><textarea id="qrText" rows="2">https://example.com</textarea></div>
-        </div>
-        <div class="row">
-          <label class="lbl">纠错级别</label>
-          <div class="grow">
-            <select id="qrEc">
-              <option value="L">L · 7%</option>
-              <option value="M" selected>M · 15%（推荐）</option>
-              <option value="Q">Q · 25%</option>
-              <option value="H">H · 30%</option>
-            </select>
-          </div>
-        </div>
-        <div class="row">
-          <label class="lbl">四周留白 <span class="q" data-tip="静区 = 二维码四周的纯色空白，单位是最小方块（模块）。太小会扫不出，推荐 4。">?</span></label>
-          <div class="grow unit-input">
-            <input type="number" id="qrQuiet" min="0" max="8" step="1" value="4">
-            <span>模块</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="sub" id="secText">
-        <div class="row">
-          <label class="lbl">文字内容</label>
-          <div class="grow"><textarea id="txtContent" rows="2">MODEL-2026</textarea></div>
-        </div>
-        <div class="row">
-          <label class="lbl">字体</label>
-          <div class="grow">
-            <select id="txtFont">
-              <option value='"Microsoft YaHei","PingFang SC","Noto Sans SC",Arial,sans-serif'>黑体（无衬线）</option>
-              <option value='"SimSun","Songti SC","Noto Serif SC",serif'>宋体（衬线）</option>
-              <option value='"Microsoft YaHei","PingFang SC",Arial,sans-serif'>黑体（粗体推荐）</option>
-              <option value='"Consolas","Menlo","Courier New",monospace'>等宽</option>
-              <option value='"KaiTi","Kaiti SC",serif'>楷体</option>
-            </select>
-          </div>
-        </div>
-        <label class="check"><input type="checkbox" id="txtBold" checked><span>粗体</span></label>
-        <div class="row">
-          <label class="lbl">行距</label>
-          <div class="grow"><input type="number" id="txtLineHeight" min="0.8" max="3" step="0.05" value="1.25"></div>
-        </div>
-        <div class="row">
-          <label class="lbl">精度</label>
-          <div class="grow">
-            <select id="txtQuality">
-              <option value="64" selected>标准（64 像素/字高）</option>
-              <option value="96">精细（96 像素/字高）</option>
-              <option value="128">超精细（128 像素/字高）</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="sub" id="secImg">
-        <div class="row">
-          <label class="lbl">图片</label>
-          <div class="grow file-row">
-            <button class="btn small" id="btnPickImage">选择图片…</button>
-            <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
-            <span class="tip ellipsis" id="imgName">未选择</span>
-          </div>
-        </div>
-        <div class="row">
-          <label class="lbl">识别方式</label>
-          <div class="grow">
-            <select id="imgMode">
-              <option value="dark" selected>深色图案</option>
-              <option value="light">浅色图案</option>
-              <option value="alpha">按透明区域</option>
-            </select>
-          </div>
-        </div>
-        <div class="row">
-          <label class="lbl">阈值</label>
-          <div class="grow"><input type="number" id="imgThreshold" min="1" max="254" step="1" value="128"></div>
-        </div>
-        <div class="row">
-          <label class="lbl">精度</label>
-          <div class="grow">
-            <select id="imgQuality">
-              <option value="360" selected>标准（长边 360）</option>
-              <option value="540">精细（长边 540）</option>
-              <option value="720">超精细（长边 720）</option>
-            </select>
-          </div>
-        </div>
-        <div class="preview-row">
-          <span class="tip">图案预览</span>
-          <canvas id="imgPreview" class="mask-preview" width="132" height="72"></canvas>
-        </div>
-      </div>
-
-      <div class="color-line">
-        <label class="lbl">标签颜色 <span class="q" data-tip="图案区域会换成这个颜色/材料。">?</span></label>
-        <input type="color" id="labelColor" value="#ff9a3c">
-        <span class="tip mono" id="colorHex">#FF9A3C</span>
-        <div class="swatches" id="swatches">
-          <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="白"></button>
-          <button class="swatch" data-color="#111111" style="background:#111111" title="黑"></button>
-          <button class="swatch" data-color="#ff9a3c" style="background:#ff9a3c" title="橙"></button>
-          <button class="swatch" data-color="#e53935" style="background:#e53935" title="红"></button>
-          <button class="swatch" data-color="#4da3ff" style="background:#4da3ff" title="蓝"></button>
-          <button class="swatch" data-color="#43b581" style="background:#43b581" title="绿"></button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 位置与尺寸 -->
-    <div class="card">
-      <h3>位置与尺寸 <span class="q" data-tip="在模型表面单击可放置/移动；按住标签可直接拖动。">?</span></h3>
-
-      <div class="btn-grid">
-        <button class="btn small" id="btnAutoPlace" disabled>放到最大平面</button>
-        <button class="btn small" id="btnCenter" disabled>居中</button>
-        <button class="btn small" id="btnResetView" disabled>复位视角</button>
-        <button class="btn small" id="btnTopView" disabled>俯视</button>
-      </div>
-
-      <div class="sec-title">大小</div>
-      <label class="check"><input type="checkbox" id="chkAutoFit" checked><span>自动适配平面（留边 <input type="number" id="autoFitMargin" class="inline-num" min="0" step="0.5" value="2"> mm）</span></label>
-      <div class="row">
-        <label class="lbl" id="lblManualSize">标签边长 <span class="q" data-tip="改数值或点 −/+ 会切到手动尺寸。">?</span></label>
-        <div class="grow size-ctl">
-          <button class="btn small icon-btn" id="btnSizeDown" title="缩小">−</button>
-          <input type="number" id="sizeMm" min="0.5" step="0.5" value="10">
-          <button class="btn small icon-btn" id="btnSizeUp" title="放大">+</button>
-        </div>
-      </div>
-      <div class="kv"><span class="k">实际尺寸</span><span class="v value-badge" id="sizeInfo">—</span></div>
-
-      <div class="sec-title">旋转与位置</div>
-      <div class="row">
-        <label class="lbl">面内旋转 <span class="q" data-tip="0° 为模型表面默认方向。">?</span></label>
-        <div class="grow rot-ctl">
-          <button class="btn small icon-btn" id="btnRotL" title="逆时针 90°">↺</button>
-          <input type="range" id="rotRange" min="0" max="359" step="1" value="0">
-          <input type="number" id="rotNum" min="0" max="359" step="1" value="0">
-          <button class="btn small icon-btn" id="btnRotR" title="顺时针 90°">↻</button>
-        </div>
-      </div>
-      <div class="row">
-        <label class="lbl">偏移 U / V <span class="q" data-tip="单位 mm。也可以直接在模型上拖动标签。">?</span></label>
-        <div class="grow uv-ctl">
-          <input type="number" id="offU" step="0.1" value="0">
-          <input type="number" id="offV" step="0.1" value="0">
-        </div>
-      </div>
-      <div class="nudge-row">
-        <div class="pad">
-          <button class="btn small" id="btnNudgeU" title="向上">↑</button>
-          <div><button class="btn small" id="btnNudgeL" title="向左">←</button><button class="btn small" id="btnNudgeD" title="向下">↓</button><button class="btn small" id="btnNudgeR" title="向右">→</button></div>
-        </div>
-        <div class="nudge-tip">每次移动 <input type="number" id="nudgeStep" class="inline-num" min="0.05" step="0.1" value="0.5"> mm<br><span class="tip">键盘方向键也可微调</span></div>
-      </div>
-      <label class="check"><input type="checkbox" id="chkSnapAxis" checked><span>法向吸附坐标轴 <span class="q" data-tip="接近水平/垂直时自动摆正。">?</span></span></label>
-      <label class="check"><input type="checkbox" id="chkClickCenter"><span>单击时居中并适配 <span class="q" data-tip="默认点哪放哪；勾选后单击会放到平面中心。">?</span></span></label>
-      <div class="kv"><span class="k">当前平面</span><span class="v" id="planeInfo">—</span></div>
-      <div id="labelWarn" class="warn box" style="display:none"></div>
-
-      <div class="sec-title">成形方式</div>
-      <div class="seg mode-seg">
-        <label><input type="radio" name="mode" value="embed" checked><span>表面换色</span></label>
-        <label><input type="radio" name="mode" value="emboss"><span>凸起</span></label>
-        <label><input type="radio" name="mode" value="engrave"><span>凹刻</span></label>
-      </div>
-      <div class="hintline" id="modeHint">只换颜色/材料，不改变模型形状。</div>
-      <div id="depthBlock">
-        <label class="check"><input type="checkbox" id="chkAutoDepth" checked><span>自动深度 <span class="q" data-tip="按图案精细度自动选深度；仅凸起/凹刻使用。">?</span></span></label>
-        <div class="row" id="rowManualDepth" style="display:none">
-          <label class="lbl">深度 (mm) <span class="q" data-tip="相对原表面的高度差。">?</span></label>
-          <div class="grow"><input type="number" id="depthMm" min="0.05" step="0.05" value="0.5"></div>
-        </div>
-        <div class="kv"><span class="k">深度</span><span class="v value-badge" id="depthInfo">—</span></div>
-      </div>
-    </div>
-
-    <!-- 标签列表 -->
-    <div class="card">
-      <h3>标签列表 <span class="q" data-tip="点击切换当前标签；重叠时上层覆盖，空白处透明。">?</span></h3>
-      <ul class="item-list" id="itemList"></ul>
-      <div class="empty-tip" id="itemEmpty">暂无标签：在右侧模型表面单击即可添加</div>
-      <div class="btn-row">
-        <button class="btn small" id="btnDupItem" disabled>复制（偏移）</button>
-        <button class="btn small" id="btnRaise" disabled>上移一层</button>
-        <button class="btn small" id="btnLower" disabled>下移一层</button>
-        <button class="btn small danger" id="btnDelItem" disabled>删除</button>
-      </div>
-      <div class="hintline">Alt + 单击新增标签；Ctrl / Shift 点击列表或勾选框可多选；双击名称可重命名；右键标签可打开菜单。</div>
-    </div>
-
-    <!-- 批量与对齐 -->
-    <div class="card" id="batchCard">
-      <h3>批量与对齐 <span class="q" data-tip="先在标签列表勾选多个标签（Ctrl / Shift 可多选），再批量改颜色、成形方式、显示/锁定、删除，或对同一平面的标签做对齐与等距分布。">?</span></h3>
-      <div class="batch-head">
-        <span class="batch-count" id="selCount">已选 0 个</span>
-        <input type="color" id="batchColor" value="#ff9a3c" title="批量颜色">
-        <button class="btn small" id="btnBatchColor" disabled title="把所选颜色应用到所有选中标签">应用颜色</button>
-      </div>
-      <div class="batch-grid">
-        <button class="btn small" id="btnBatchEmbed" disabled>批量换色</button>
-        <button class="btn small" id="btnBatchEmboss" disabled>批量凸起</button>
-        <button class="btn small" id="btnBatchEngrave" disabled>批量凹刻</button>
-        <button class="btn small" id="btnBatchHide" disabled>隐藏选中</button>
-        <button class="btn small" id="btnBatchLock" disabled>锁定选中</button>
-        <button class="btn small danger" id="btnBatchDel" disabled>删除选中</button>
-      </div>
-      <div class="sec-title">对齐与等距（同一平面）</div>
-      <div class="align-grid">
-        <button class="btn small" id="btnAlignL" disabled title="左边缘对齐">左对齐</button>
-        <button class="btn small" id="btnAlignHC" disabled title="水平居中对齐">水平居中</button>
-        <button class="btn small" id="btnAlignR" disabled title="右边缘对齐">右对齐</button>
-        <button class="btn small" id="btnAlignT" disabled title="上边缘对齐">上对齐</button>
-        <button class="btn small" id="btnAlignVC" disabled title="垂直居中对齐">垂直居中</button>
-        <button class="btn small" id="btnAlignB" disabled title="下边缘对齐">下对齐</button>
-        <button class="btn small" id="btnDistH" disabled title="选中至少 3 个，按左右方向等距分布">水平等距</button>
-        <button class="btn small" id="btnDistV" disabled title="选中至少 3 个，按上下方向等距分布">垂直等距</button>
-      </div>
-      <div class="sec-title">批量生成网格标签</div>
-      <div class="row">
-        <label class="lbl">内容类型</label>
-        <div class="grow">
-          <select id="batchGenKind">
-            <option value="text" selected>文字（每行一条）</option>
-            <option value="qr">二维码（每行一条）</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <label class="lbl">内容列表</label>
-        <div class="grow"><textarea id="batchGenLines" rows="3" placeholder="每行一条内容，例如：&#10;A-01&#10;A-02&#10;A-03&#10;A-04"></textarea></div>
-      </div>
-      <div class="row gen-fields">
-        <label class="mini-field">列数 <input type="number" id="batchGenCols" min="1" max="10" step="1" value="2"></label>
-        <label class="mini-field">间距 <input type="number" id="batchGenGap" min="0" step="0.5" value="2"> mm</label>
-        <label class="mini-field">尺寸 <input type="number" id="batchGenSize" min="0.5" step="0.5" value="5"> mm</label>
-      </div>
-      <div class="btn-row">
-        <button class="btn small primary" id="btnBatchGenerate" disabled>生成到当前平面</button>
-      </div>
-      <div class="hintline">使用当前标签所在平面（没有标签时自动选最大平面）；放不下会自动等比缩小字号/二维码。生成后全部新标签会被选中，便于统一改色。</div>
-    </div>
-  </aside>
-
   <section id="viewport">
     <canvas id="glcanvas"></canvas>
-    <div id="hint">
-      <span class="q" data-tip="左键拖：旋转&#10;右键 / Shift 拖：平移&#10;滚轮：缩放&#10;单击表面：放置 / 移动标签&#10;Alt + 单击：新增标签&#10;拖动标签：平移位置&#10;方向键：微调，Delete：删除">?</span>
-    </div>
+
+    <!-- 3D 视图内的图标工具栏：点击展开对应浮动面板，再点收起 -->
+    <nav id="viewDock" aria-label="工具面板">
+      <button class="dock-btn" data-panel="model" id="dockModel" aria-label="模型" title="模型">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M12 12v9M20 7.5 12 12 4 7.5"/></svg>
+        <span>模型</span>
+      </button>
+      <button class="dock-btn" data-panel="content" id="dockContent" aria-label="内容" title="内容">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6a1.4 1.4 0 0 1 0 2Z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>
+        <span>内容</span>
+      </button>
+      <button class="dock-btn" data-panel="place" id="dockPlace" aria-label="位置" title="位置与尺寸">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20"/><path d="m9 5 3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+        <span>位置</span>
+      </button>
+      <button class="dock-btn" data-panel="labels" id="dockLabels" aria-label="标签" title="标签列表">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+        <span>标签</span>
+      </button>
+      <button class="dock-btn" data-panel="batch" id="dockBatch" aria-label="批量" title="批量与对齐">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>
+        <span>批量</span>
+      </button>
+      <button class="dock-btn" data-panel="preflight" id="dockPreflight" aria-label="预检" title="印刷预检与颜色清单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+        <span>预检</span>
+      </button>
+    </nav>
+
+    <!-- 浮动面板：一次只开一个，可收起或关闭 -->
+    <aside id="panel" class="dock-panel" aria-label="工具面板">
+      <div class="panel-head" id="panelHead">
+        <b id="panelTitle">模型</b>
+        <div class="panel-actions">
+          <button class="panel-mini" id="btnPanelCollapse" title="收起 / 展开当前面板">收起</button>
+          <button class="panel-mini" id="btnPanelClose" title="关闭面板" aria-label="关闭面板">×</button>
+        </div>
+      </div>
+      <div id="panelBody">
+
+        <!-- 模型 -->
+        <div class="pane" data-panel="model">
+          <div class="model-head"><span class="file-chip" id="infoName">未加载</span></div>
+          <div class="kv-line">
+            <span id="infoMesh">—</span>
+            <span id="infoSize">—</span>
+            <span id="infoUnit">—</span>
+          </div>
+          <div id="infoWarn" class="warn" style="display:none"></div>
+          <div class="btn-row proj-row">
+            <button class="btn small" id="btnSaveProj" disabled>保存工程</button>
+            <button class="btn small" id="btnOpenProj">打开工程</button>
+            <input type="file" id="projInput" accept=".json,.3mflabel" hidden>
+            <button class="btn small" id="btnCubeSample">示例：立方体</button>
+          </div>
+          <div class="tip ellipsis" id="draftInfo"></div>
+        </div>
+
+        <!-- 标签内容 -->
+        <div class="pane" data-panel="content">
+          <div class="preset-row">
+            <label class="lbl">模板预设</label>
+            <div class="grow preset-ctl">
+              <select id="presetSelect"></select>
+              <button class="btn small" id="btnPresetApply">应用</button>
+              <button class="btn small" id="btnPresetSave">保存当前…</button>
+              <button class="btn small" id="btnPresetDel">删除</button>
+            </div>
+          </div>
+          <div class="row preset-save-row" id="presetSaveRow" style="display:none">
+            <label class="lbl">预设名称</label>
+            <div class="grow file-row">
+              <input type="text" id="presetName" maxlength="24" placeholder="例如：设备铭牌">
+              <button class="btn small primary" id="btnPresetSaveOk">保存</button>
+              <button class="btn small" id="btnPresetSaveCancel">取消</button>
+            </div>
+          </div>
+          <div class="tabs">
+            <button id="tabQr" class="active">二维码</button>
+            <button id="tabText">文字</button>
+            <button id="tabImg">图片</button>
+          </div>
+
+          <div class="sub active" id="secQr">
+            <div class="row">
+              <label class="lbl">编码内容</label>
+              <div class="grow"><textarea id="qrText" rows="2">https://example.com</textarea></div>
+            </div>
+            <div class="row">
+              <label class="lbl">纠错级别</label>
+              <div class="grow">
+                <select id="qrEc">
+                  <option value="L">L · 7%</option>
+                  <option value="M" selected>M · 15%（推荐）</option>
+                  <option value="Q">Q · 25%</option>
+                  <option value="H">H · 30%</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <label class="lbl">四周留白</label>
+              <div class="grow unit-input">
+                <input type="number" id="qrQuiet" min="0" max="8" step="1" value="4">
+                <span>模块</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub" id="secText">
+            <div class="row">
+              <label class="lbl">文字内容</label>
+              <div class="grow"><textarea id="txtContent" rows="2">MODEL-2026</textarea></div>
+            </div>
+            <div class="row">
+              <label class="lbl">字体</label>
+              <div class="grow">
+                <select id="txtFont">
+                  <option value='"Microsoft YaHei","PingFang SC","Noto Sans SC",Arial,sans-serif'>黑体（无衬线）</option>
+                  <option value='"SimSun","Songti SC","Noto Serif SC",serif'>宋体（衬线）</option>
+                  <option value='"Microsoft YaHei","PingFang SC",Arial,sans-serif'>黑体（粗体推荐）</option>
+                  <option value='"Consolas","Menlo","Courier New",monospace'>等宽</option>
+                  <option value='"KaiTi","Kaiti SC",serif'>楷体</option>
+                </select>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="txtBold" checked><span>粗体</span></label>
+            <div class="row">
+              <label class="lbl">行距</label>
+              <div class="grow"><input type="number" id="txtLineHeight" min="0.8" max="3" step="0.05" value="1.25"></div>
+            </div>
+            <div class="row">
+              <label class="lbl">精度</label>
+              <div class="grow">
+                <select id="txtQuality">
+                  <option value="64" selected>标准（64 像素/字高）</option>
+                  <option value="96">精细（96 像素/字高）</option>
+                  <option value="128">超精细（128 像素/字高）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub" id="secImg">
+            <div class="row">
+              <label class="lbl">图片</label>
+              <div class="grow file-row">
+                <button class="btn small" id="btnPickImage">选择图片…</button>
+                <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+                <span class="tip ellipsis" id="imgName">未选择</span>
+              </div>
+            </div>
+            <div class="row">
+              <label class="lbl">识别方式</label>
+              <div class="grow">
+                <select id="imgMode">
+                  <option value="dark" selected>深色图案</option>
+                  <option value="light">浅色图案</option>
+                  <option value="alpha">按透明区域</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <label class="lbl">阈值</label>
+              <div class="grow"><input type="number" id="imgThreshold" min="1" max="254" step="1" value="128"></div>
+            </div>
+            <div class="row">
+              <label class="lbl">精度</label>
+              <div class="grow">
+                <select id="imgQuality">
+                  <option value="360" selected>标准（长边 360）</option>
+                  <option value="540">精细（长边 540）</option>
+                  <option value="720">超精细（长边 720）</option>
+                </select>
+              </div>
+            </div>
+            <div class="preview-row">
+              <span class="tip">图案预览</span>
+              <canvas id="imgPreview" class="mask-preview" width="132" height="72"></canvas>
+            </div>
+          </div>
+
+          <div class="color-line">
+            <label class="lbl">标签颜色</label>
+            <input type="color" id="labelColor" value="#ff9a3c">
+            <span class="tip mono" id="colorHex">#FF9A3C</span>
+            <div class="swatches" id="swatches">
+              <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="白"></button>
+              <button class="swatch" data-color="#111111" style="background:#111111" title="黑"></button>
+              <button class="swatch" data-color="#ff9a3c" style="background:#ff9a3c" title="橙"></button>
+              <button class="swatch" data-color="#e53935" style="background:#e53935" title="红"></button>
+              <button class="swatch" data-color="#4da3ff" style="background:#4da3ff" title="蓝"></button>
+              <button class="swatch" data-color="#43b581" style="background:#43b581" title="绿"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 位置与尺寸 -->
+        <div class="pane" data-panel="place">
+          <div class="btn-grid">
+            <button class="btn small" id="btnAutoPlace" disabled>放到最大平面</button>
+            <button class="btn small" id="btnCenter" disabled>居中</button>
+          </div>
+
+          <div class="sec-title">大小</div>
+          <label class="check"><input type="checkbox" id="chkAutoFit" checked><span>自动适配平面（留边 <input type="number" id="autoFitMargin" class="inline-num" min="0" step="0.5" value="2"> mm）</span></label>
+          <div class="row">
+            <label class="lbl" id="lblManualSize">标签边长</label>
+            <div class="grow size-ctl">
+              <button class="btn small icon-btn" id="btnSizeDown" title="缩小">−</button>
+              <input type="number" id="sizeMm" min="0.5" step="0.5" value="10">
+              <button class="btn small icon-btn" id="btnSizeUp" title="放大">+</button>
+            </div>
+          </div>
+          <div class="kv"><span class="k">实际尺寸</span><span class="v value-badge" id="sizeInfo">—</span></div>
+
+          <div class="sec-title">旋转与位置</div>
+          <div class="row">
+            <label class="lbl">面内旋转</label>
+            <div class="grow rot-ctl">
+              <button class="btn small icon-btn" id="btnRotL" title="逆时针 90°">↺</button>
+              <input type="range" id="rotRange" min="0" max="359" step="1" value="0">
+              <input type="number" id="rotNum" min="0" max="359" step="1" value="0">
+              <button class="btn small icon-btn" id="btnRotR" title="顺时针 90°">↻</button>
+            </div>
+          </div>
+          <div class="row">
+            <label class="lbl">偏移 U / V</label>
+            <div class="grow uv-ctl">
+              <input type="number" id="offU" step="0.1" value="0">
+              <input type="number" id="offV" step="0.1" value="0">
+            </div>
+          </div>
+          <div class="nudge-row">
+            <div class="pad">
+              <button class="btn small" id="btnNudgeU" title="向上">↑</button>
+              <div><button class="btn small" id="btnNudgeL" title="向左">←</button><button class="btn small" id="btnNudgeD" title="向下">↓</button><button class="btn small" id="btnNudgeR" title="向右">→</button></div>
+            </div>
+            <div class="nudge-step">每次 <input type="number" id="nudgeStep" class="inline-num" min="0.05" step="0.1" value="0.5"> mm</div>
+          </div>
+          <label class="check"><input type="checkbox" id="chkSnapAxis" checked><span>法向吸附坐标轴</span></label>
+          <label class="check"><input type="checkbox" id="chkClickCenter"><span>单击时居中并适配</span></label>
+          <div class="kv"><span class="k">当前平面</span><span class="v" id="planeInfo">—</span></div>
+          <div id="labelWarn" class="warn box" style="display:none"></div>
+
+          <div class="sec-title">成形方式</div>
+          <div class="seg mode-seg">
+            <label><input type="radio" name="mode" value="embed" checked><span>表面换色</span></label>
+            <label><input type="radio" name="mode" value="emboss"><span>凸起</span></label>
+            <label><input type="radio" name="mode" value="engrave"><span>凹刻</span></label>
+          </div>
+          <div class="mode-status" id="modeHint">只换颜色/材料，不改变模型形状。</div>
+          <div id="depthBlock">
+            <label class="check"><input type="checkbox" id="chkAutoDepth" checked><span>自动深度</span></label>
+            <div class="row" id="rowManualDepth" style="display:none">
+              <label class="lbl">深度 (mm)</label>
+              <div class="grow"><input type="number" id="depthMm" min="0.05" step="0.05" value="0.5"></div>
+            </div>
+            <div class="kv"><span class="k">深度</span><span class="v value-badge" id="depthInfo">—</span></div>
+          </div>
+        </div>
+
+        <!-- 标签列表 -->
+        <div class="pane" data-panel="labels">
+          <ul class="item-list" id="itemList"></ul>
+          <div class="empty-tip" id="itemEmpty">暂无标签</div>
+          <div class="btn-row">
+            <button class="btn small" id="btnDupItem" disabled>复制（偏移）</button>
+            <button class="btn small" id="btnRaise" disabled>上移一层</button>
+            <button class="btn small" id="btnLower" disabled>下移一层</button>
+            <button class="btn small danger" id="btnDelItem" disabled>删除</button>
+          </div>
+        </div>
+
+        <!-- 批量与对齐 -->
+        <div class="pane" id="batchCard" data-panel="batch">
+          <div class="batch-head">
+            <span class="batch-count" id="selCount">已选 0 个</span>
+            <input type="color" id="batchColor" value="#ff9a3c" title="批量颜色">
+            <button class="btn small" id="btnBatchColor" disabled>应用颜色</button>
+          </div>
+          <div class="batch-grid">
+            <button class="btn small" id="btnBatchEmbed" disabled>批量换色</button>
+            <button class="btn small" id="btnBatchEmboss" disabled>批量凸起</button>
+            <button class="btn small" id="btnBatchEngrave" disabled>批量凹刻</button>
+            <button class="btn small" id="btnBatchHide" disabled>隐藏选中</button>
+            <button class="btn small" id="btnBatchLock" disabled>锁定选中</button>
+            <button class="btn small danger" id="btnBatchDel" disabled>删除选中</button>
+          </div>
+          <div class="sec-title">对齐与等距（同一平面）</div>
+          <div class="align-grid">
+            <button class="btn small" id="btnAlignL" disabled title="左边缘对齐">左对齐</button>
+            <button class="btn small" id="btnAlignHC" disabled title="水平居中对齐">水平居中</button>
+            <button class="btn small" id="btnAlignR" disabled title="右边缘对齐">右对齐</button>
+            <button class="btn small" id="btnAlignT" disabled title="上边缘对齐">上对齐</button>
+            <button class="btn small" id="btnAlignVC" disabled title="垂直居中对齐">垂直居中</button>
+            <button class="btn small" id="btnAlignB" disabled title="下边缘对齐">下对齐</button>
+            <button class="btn small" id="btnDistH" disabled title="选中至少 3 个，按左右方向等距分布">水平等距</button>
+            <button class="btn small" id="btnDistV" disabled title="选中至少 3 个，按上下方向等距分布">垂直等距</button>
+          </div>
+          <div class="sec-title">批量生成网格标签</div>
+          <div class="row">
+            <label class="lbl">内容类型</label>
+            <div class="grow">
+              <select id="batchGenKind">
+                <option value="text" selected>文字（每行一条）</option>
+                <option value="qr">二维码（每行一条）</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <label class="lbl">内容列表</label>
+            <div class="grow"><textarea id="batchGenLines" rows="3" placeholder="每行一条内容，例如：&#10;A-01&#10;A-02&#10;A-03&#10;A-04"></textarea></div>
+          </div>
+          <div class="row gen-fields">
+            <label class="mini-field">列数 <input type="number" id="batchGenCols" min="1" max="10" step="1" value="2"></label>
+            <label class="mini-field">间距 <input type="number" id="batchGenGap" min="0" step="0.5" value="2"> mm</label>
+            <label class="mini-field">尺寸 <input type="number" id="batchGenSize" min="0.5" step="0.5" value="5"> mm</label>
+          </div>
+          <div class="btn-row">
+            <button class="btn small primary" id="btnBatchGenerate" disabled>生成到当前平面</button>
+          </div>
+        </div>
+
+        <!-- 印刷预检与颜色清单 -->
+        <div class="pane" id="preflightCard" data-panel="preflight">
+          <div class="row pf-nozzle">
+            <label class="lbl">喷嘴直径</label>
+            <div class="grow unit-input">
+              <input type="number" id="nozzleWidth" min="0.1" max="1.2" step="0.05" value="0.4">
+              <span>mm</span>
+            </div>
+          </div>
+          <ul class="pf-list" id="preflightList"></ul>
+          <div class="color-sum-title">颜色 / 材料清单</div>
+          <div id="colorSummary" class="color-summary"></div>
+          <div class="btn-row"><button class="btn small" id="btnExportColors" disabled>导出颜色清单 CSV</button></div>
+        </div>
+
+      </div>
+    </aside>
+
     <div id="viewBtns">
+      <button class="btn small" id="btnTopView" disabled>俯视</button>
       <button class="btn small" id="btnFrontView" disabled>正视</button>
-      <button class="btn small" id="btnSideView" disabled>侧视</button>
+      <button class="btn small" id="btnSideView" disabled>右视</button>
+      <button class="btn small" id="btnResetView" disabled>复位</button>
     </div>
     <div id="viewStats"></div>
 
     <div id="sectionPanel" class="collapsed">
       <div class="sec-head" id="sectionHead">
-        <span>截面视图 <span class="q" data-tip="沿标签水平方向切开模型，确认标签贴合在哪一层表面。">?</span></span>
+        <span>截面视图</span>
         <button class="btn small icon-btn" id="btnSectionToggle" title="展开/收起">+</button>
       </div>
       <div id="sectionBody" class="collapsed">
@@ -720,25 +763,110 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
 <div id="helpModal" class="modal-mask">
   <div class="modal-card">
     <div class="modal-head">
-      <b>快捷键与操作说明</b>
+      <b>? 帮助与全部说明</b>
       <button class="btn small" id="btnHelpClose">关闭</button>
     </div>
-    <table class="help-table">
-      <tr><td>Ctrl + Z</td><td>撤销</td></tr>
-      <tr><td>Ctrl + Shift + Z / Ctrl + Y</td><td>重做</td></tr>
-      <tr><td>Ctrl + D</td><td>复制当前标签并偏移（1.5 mm）</td></tr>
-      <tr><td>Ctrl + A</td><td>全选所有标签（用于批量操作）</td></tr>
-      <tr><td>方向键 / Shift + 方向键</td><td>微调位置 0.5 mm / 2 mm</td></tr>
-      <tr><td>R / Shift + R</td><td>顺时针 / 逆时针旋转 90°</td></tr>
-      <tr><td>+ / -</td><td>放大 / 缩小标签</td></tr>
-      <tr><td>H / L</td><td>隐藏或显示 / 锁定或解锁当前标签</td></tr>
-      <tr><td>Delete / Backspace</td><td>删除当前标签（锁定标签不会删除）</td></tr>
-      <tr><td>Alt + 单击模型</td><td>在点击位置新增一个标签</td></tr>
-      <tr><td>Ctrl / Shift + 点击列表</td><td>多选标签，配合“批量与对齐”卡片使用</td></tr>
-      <tr><td>拖动标签 / 蓝色手柄</td><td>平移 / 旋转、缩放；按住 Ctrl 临时关闭吸附</td></tr>
-      <tr><td>Esc</td><td>关闭菜单、弹窗或退出输入框</td></tr>
-      <tr><td>?</td><td>打开或关闭本说明</td></tr>
-    </table>
+    <div class="help-intro">界面说明集中在这里。主界面只保留 3D 视图左侧的图标栏：点击图标展开面板，再点一次或点“收起/×”即可折叠。</div>
+
+    <section class="help-sec">
+      <h4>图标栏（从左到右）</h4>
+      <ul>
+        <li><b>模型</b>：查看模型面数/尺寸、保存或打开工程、一键加载 40 mm 立方体示例。</li>
+        <li><b>内容</b>：选择二维码 / 文字 / 图片，设置内容、模板预设与标签颜色。</li>
+        <li><b>位置</b>：放到最大平面、居中、尺寸、旋转、偏移、微调、吸附与成形方式。</li>
+        <li><b>标签</b>：切换、复制、调整层级、重命名、隐藏/锁定、删除标签。</li>
+        <li><b>批量</b>：多选批量操作、对齐与等距分布、按行批量生成网格标签。</li>
+        <li><b>预检</b>：喷嘴与印刷预检、颜色 / 材料清单、导出颜色 CSV。</li>
+      </ul>
+    </section>
+
+    <section class="help-sec">
+      <h4>鼠标与视图</h4>
+      <ul>
+        <li>左键拖动空白处：旋转视角；右键 / Shift + 拖动：平移；滚轮：缩放。</li>
+        <li>单击模型表面：在该位置放置或移动当前标签；Alt + 单击：新增一个标签。</li>
+        <li>按住标签直接拖动：沿表面平移；方向键微调 0.5 mm，Shift + 方向键 2 mm；Delete / Backspace 删除。</li>
+        <li>右上角 <b>俯视 / 正视 / 右视 / 复位</b>：一键切到正交视角或重新适配模型。</li>
+        <li><b>截面视图</b>（右下角）：默认折叠；展开后沿标签水平方向切开模型，确认标签贴合在哪一层表面。</li>
+      </ul>
+    </section>
+
+    <section class="help-sec">
+      <h4>快捷键</h4>
+      <table class="help-table">
+        <tr><td>Ctrl + Z / Ctrl + Shift + Z 或 Ctrl + Y</td><td>撤销 / 重做（最多 60 步）</td></tr>
+        <tr><td>Ctrl + D</td><td>复制当前标签并偏移 1.5 mm</td></tr>
+        <tr><td>Ctrl + A</td><td>全选所有标签，便于批量操作</td></tr>
+        <tr><td>方向键 / Shift + 方向键</td><td>微调位置 0.5 mm / 2 mm</td></tr>
+        <tr><td>R / Shift + R</td><td>顺时针 / 逆时针旋转 90°</td></tr>
+        <tr><td>+ / -</td><td>放大 / 缩小标签</td></tr>
+        <tr><td>H / L</td><td>隐藏或显示 / 锁定或解锁当前标签</td></tr>
+        <tr><td>Delete / Backspace</td><td>删除当前标签（锁定标签不会删除）</td></tr>
+        <tr><td>Alt + 单击模型</td><td>在点击位置新增一个标签</td></tr>
+        <tr><td>Ctrl / Shift + 点击列表</td><td>多选标签，配合“批量”面板使用</td></tr>
+        <tr><td>拖动标签 / 蓝色手柄</td><td>平移 / 旋转、缩放；按住 Ctrl 临时关闭吸附</td></tr>
+        <tr><td>Esc</td><td>关闭菜单、弹窗或退出输入框</td></tr>
+        <tr><td>?</td><td>打开或关闭本说明</td></tr>
+      </table>
+    </section>
+
+    <section class="help-sec">
+      <h4>模型、工程与示例</h4>
+      <ul>
+        <li>点击“打开 3MF”或把 <b>.3mf</b> 文件拖进窗口即可载入；Bambu Studio 工程也可直接打开，非毫米单位会转换成 mm。</li>
+        <li>编辑后会自动保存一份草稿到浏览器本地存储；重新打开同一模型时自动恢复，导出成功后自动清除。</li>
+        <li>“保存工程”下载 <b>.3mflabel.json</b>（内嵌模型、标签参数与图片）；“打开工程”可完整恢复。工程文件是本工具专用格式，不是通用 3MF。</li>
+        <li>“示例：立方体”在页面内生成 40×40×40 mm 标准 3MF（12 个三角面、水密），自动在顶面放 14 mm 橙色二维码、正面放蓝色文字 <b>CUBE 40</b>。</li>
+      </ul>
+    </section>
+
+    <section class="help-sec">
+      <h4>标签内容与预设模板</h4>
+      <ul>
+        <li>先选内容类型并设置，再到 3D 视图的模型表面单击放置。二维码可设编码内容、纠错级别；<b>四周留白（静区）</b>是最小方块（模块）数，太小会扫不出，推荐 4。</li>
+        <li>文字可设内容、字体、粗体、行距与精度；图片可设深色/浅色/透明区域识别、阈值、精度与图案预览。</li>
+        <li><b>标签颜色</b>：图案区域会换成这个颜色/材料，表面换色不改变模型外形。</li>
+        <li><b>模板预设</b>：内置 4 套常用模板；“应用”把所选预设套到当前标签（未选中标签时作为新标签模板），保留位置偏移与已有图片；“保存当前…”把当前设置存为自定义预设（保存在本机浏览器），自定义预设可删除，内置预设不可删除。</li>
+      </ul>
+    </section>
+
+    <section class="help-sec">
+      <h4>位置、尺寸与成形方式</h4>
+      <ul>
+        <li>选中标签后，3D 视图中会显示虚线框、旋转手柄和缩放手柄；拖动时靠近平面中心、边界或其他标签会自动吸附并显示蓝色参考线。在模型表面单击可移动到点击点（默认“点哪放哪”）；勾选“单击时居中并适配”会放到平面中心。按住标签可直接拖动。</li>
+        <li>“自动适配平面”按留边自动确定尺寸；修改数值或点 −/+ 会切到手动尺寸。“面内旋转”0° 为模型表面默认方向；偏移 U / V 单位为 mm；方向键或方向按钮可微调。</li>
+        <li>“法向吸附坐标轴”：接近水平/垂直时自动摆正。“放到最大平面”始终放到最大平面中心；“居中”把当前标签移回所在平面中心。</li>
+        <li><b>成形方式</b>：表面换色只换颜色/材料、不改变模型形状；凸起生成独立浮雕标签对象；凹刻会把图案四周抬高、图案面留在原表面。凸起/凹刻可用自动深度（按图案精细度选择）或手动设置相对表面的高度差。</li>
+      </ul>
+    </section>
+
+    <section class="help-sec">
+      <h4>标签列表与批量操作</h4>
+      <ul>
+        <li>点击列表项切换当前标签；重叠时上层覆盖，空白处透明。双击名称可重命名；右键标签可打开菜单（复制、层级、重命名、隐藏/锁定、删除）。</li>
+        <li>列表勾选框或 Ctrl / Shift 点击可多选；“批量”面板可统一改颜色、切换换色/凸起/凹刻、隐藏/显示、锁定/解锁、删除，锁定标签自动跳过。</li>
+        <li>同一平面的选中标签可左/右/上/下对齐、水平/垂直居中、水平/垂直等距分布（至少 3 个）；跨面时按平面分组各自处理。</li>
+        <li><b>批量生成网格标签</b>：每行一条文字或二维码，可设列数、间距、尺寸；使用当前标签所在平面（没有标签时自动选最大平面），按平面包围盒居中排布；放不下会自动等比缩小（最小 0.5 mm），最多 200 条；生成后自动全选新标签。非矩形/带缺口平面可能有标签局部超出，预检会提示。</li>
+      </ul>
+    </section>
+
+    <section class="help-sec">
+      <h4>印刷预检与颜色 / 材料清单</h4>
+      <ul>
+        <li><b>喷嘴直径</b>默认 0.4 mm（0.1–1.2 mm，记忆上次选择）。导出前自动检查：二维码模块或文字笔画是否小于喷嘴、二维码留白是否过小、标签是否超出可换色表面、凸起/凹刻深度是否合理、标签是否位于底面；导出时还会自动做网格焊接与 T 形接缝修复。</li>
+        <li><b>颜色 / 材料清单</b>按颜色实时汇总：每种颜色对应多少标签及编号、换色/网格三角面数；可导出 <b>*_colors.csv</b>（UTF-8 BOM，可直接用 Excel 打开），包含颜色、HEX、标签数量/编号、成形方式、三角面数、模型名、喷嘴、标签总数与颜色总数。</li>
+        <li>颜色 CSV 只统计数据，不估算耗材米数或克数；实际耗材以切片软件为准。</li>
+      </ul>
+    </section>
+
+    <section class="help-sec">
+      <h4>导出 3MF</h4>
+      <ul>
+        <li>导出只把图案所在的表面换成标签颜色，不改变模型形状；凸起/凹刻会额外生成独立标签对象。</li>
+        <li>Bambu 工程会转成标准多色 3MF（宿主灰 + 标签色），导入 Bambu Studio 后在向导里确认颜色/匹配耗材即可，不需要再移动对象或改参数。</li>
+        <li>几何提醒是基于尺寸的启发式检查，最终以切片软件预览和实物打印为准。</li>
+      </ul>
+    </section>
   </div>
 </div>
 
@@ -8146,44 +8274,6 @@ var qrcode = function() {
     updateHandles();
   }
 
-  /* ---------- 悬浮提示（统一的 ? 气泡，跟随鼠标） ---------- */
-  function bindTooltip() {
-    const bubble = document.createElement('div');
-    bubble.id = 'tipBubble';
-    document.body.appendChild(bubble);
-    let cur = null;
-    function show(el) {
-      const txt = el.getAttribute('data-tip');
-      if (!txt) return;
-      cur = el;
-      bubble.textContent = txt;
-      bubble.classList.add('show');
-      const r = el.getBoundingClientRect(), bw = bubble.offsetWidth, bh = bubble.offsetHeight;
-      let x = r.left + r.width / 2 - bw / 2;
-      let y = r.bottom + 8;
-      if (x < 8) x = 8;
-      if (x + bw > window.innerWidth - 8) x = window.innerWidth - bw - 8;
-      if (y + bh > window.innerHeight - 8) y = r.top - bh - 8;
-      bubble.style.left = Math.max(8, x) + 'px';
-      bubble.style.top = Math.max(8, y) + 'px';
-    }
-    function hide(el) { if (!el || cur === el) { cur = null; bubble.classList.remove('show'); } }
-    function tipOf(t) { return t && t.closest ? t.closest('[data-tip]') : null; }
-    document.addEventListener('mouseover', function (e) {
-      const el = tipOf(e.target);
-      if (el) show(el); else if (cur) hide(cur);
-    });
-    document.addEventListener('mouseout', function (e) {
-      const el = tipOf(e.target);
-      if (el && cur === el && !(e.relatedTarget && el.contains(e.relatedTarget))) hide(el);
-    });
-    document.addEventListener('click', function (e) {
-      const el = tipOf(e.target);
-      if (el) { e.preventDefault(); show(el); } else hide(cur);
-    });
-    window.addEventListener('scroll', function () { if (cur) show(cur); }, true);
-    window.addEventListener('resize', function () { if (cur) hide(cur); });
-  }
   /* ---------- Toast ---------- */
   let toastTimer = 0;
   function toast(msg, isErr) {
@@ -8621,7 +8711,8 @@ var qrcode = function() {
       initHistory();
       syncControls();
       rebuild();
-      if (viewer && viewer.cam) { viewer.cam.yaw = -Math.PI / 4; viewer.cam.pitch = 0.62; viewer.requestRender(); }
+      closeDockPanel();
+      setView('iso');
       toast('已加载立方体示例（40×40×40 mm，12 面）：顶面二维码 + 正面文字');
       return { triCount: state.flat.triCount, items: state.items.length };
     } catch (e) {
@@ -8636,6 +8727,63 @@ var qrcode = function() {
     const m = $('helpModal'); if (!m) return;
     const on = show === undefined ? !m.classList.contains('show') : !!show;
     m.classList.toggle('show', on);
+  }
+
+  /* ---------- 3D 视图图标栏 / 浮动折叠面板 / 正交视角 ---------- */
+  const DOCK_PANELS = {
+    model: '模型',
+    content: '标签内容',
+    place: '位置与尺寸',
+    labels: '标签列表',
+    batch: '批量与对齐',
+    preflight: '印刷预检与颜色清单'
+  };
+  function setDockBtnActive(name) {
+    document.querySelectorAll('#viewDock .dock-btn').forEach(function (b) {
+      const on = b.getAttribute('data-panel') === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function openDockPanel(name) {
+    const panel = $('panel'); if (!panel) return;
+    if (!name || !DOCK_PANELS[name]) { closeDockPanel(); return; }
+    panel.classList.add('open');
+    panel.classList.remove('collapsed');
+    panel.setAttribute('data-panel', name);
+    if ($('btnPanelCollapse')) $('btnPanelCollapse').textContent = '收起';
+    if ($('panelTitle')) $('panelTitle').textContent = DOCK_PANELS[name];
+    document.querySelectorAll('#panelBody .pane').forEach(function (p) {
+      p.classList.toggle('active', p.getAttribute('data-panel') === name);
+    });
+    setDockBtnActive(name);
+    const body = $('panelBody'); if (body) body.scrollTop = 0;
+  }
+  function closeDockPanel() {
+    const panel = $('panel'); if (!panel) return;
+    panel.classList.remove('open', 'collapsed');
+    if ($('btnPanelCollapse')) $('btnPanelCollapse').textContent = '收起';
+    setDockBtnActive(null);
+  }
+  function toggleDockPanel(name) {
+    const panel = $('panel'); if (!panel) return;
+    if (panel.classList.contains('open') && panel.getAttribute('data-panel') === name) closeDockPanel();
+    else openDockPanel(name);
+  }
+  function togglePanelCollapsed(force) {
+    const panel = $('panel'); if (!panel) return;
+    const hide = force === undefined ? !panel.classList.contains('collapsed') : !!force;
+    panel.classList.toggle('collapsed', hide);
+    if ($('btnPanelCollapse')) $('btnPanelCollapse').textContent = hide ? '展开' : '收起';
+  }
+  function setView(name) {
+    if (!viewer || !viewer.cam) return;
+    if (state.flat) viewer.frameBox(state.flat.bbox);
+    if (name === 'top') { viewer.cam.yaw = -Math.PI / 2; viewer.cam.pitch = 1.5; }
+    else if (name === 'front') { viewer.cam.yaw = -Math.PI / 2; viewer.cam.pitch = 0; }
+    else if (name === 'right') { viewer.cam.yaw = 0; viewer.cam.pitch = 0; }
+    else if (name === 'iso') { viewer.cam.yaw = -Math.PI / 4; viewer.cam.pitch = 0.62; }
+    viewer.requestRender();
   }
 
   /* ---------- 事件绑定 ---------- */
@@ -8670,6 +8818,16 @@ var qrcode = function() {
     $('btnHelp').addEventListener('click', function () { toggleHelp(); });
     $('btnHelpClose').addEventListener('click', function () { toggleHelp(false); });
     $('helpModal').addEventListener('click', function (e) { if (e.target === $('helpModal')) toggleHelp(false); });
+    document.querySelectorAll('#viewDock .dock-btn').forEach(function (b) {
+      b.addEventListener('click', function () { toggleDockPanel(b.getAttribute('data-panel')); });
+    });
+    on('btnPanelCollapse', 'click', function (e) { e.stopPropagation(); togglePanelCollapsed(); });
+    on('btnPanelClose', 'click', function (e) { e.stopPropagation(); closeDockPanel(); });
+    on('panelHead', 'click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.panel-actions')) return;
+      togglePanelCollapsed();
+    });
+    on('panelHead', 'dblclick', function (e) { e.preventDefault(); });
     $('btnCubeSample').addEventListener('click', loadCubeSample);
     $('btnExportColors').addEventListener('click', exportColorCsv);
     $('presetSelect').addEventListener('change', function () {
@@ -8807,10 +8965,10 @@ var qrcode = function() {
     $('depthMm').addEventListener('input', e => setParam('depthMm', Math.max(0.05, parseFloat(e.target.value) || 0.5)));
 
     $('btnAutoPlace').addEventListener('click', autoPlace);
-    $('btnResetView').addEventListener('click', function () { if (state.flat) viewer.frameBox(state.flat.bbox); });
-    $('btnTopView').addEventListener('click', function () {
-      viewer.cam.yaw = -Math.PI / 2; viewer.cam.pitch = 1.5; viewer.requestRender();
-    });
+    on('btnResetView', 'click', function () { setView('reset'); });
+    on('btnTopView', 'click', function () { setView('top'); });
+    on('btnFrontView', 'click', function () { setView('front'); });
+    on('btnSideView', 'click', function () { setView('right'); });
 
     $('btnDupItem').addEventListener('click', function () {
       const a = getActive(); if (!a) return;
@@ -8834,8 +8992,6 @@ var qrcode = function() {
     }
     nudgeBy('btnNudgeL', -1, 0); nudgeBy('btnNudgeR', 1, 0);
     nudgeBy('btnNudgeU', 0, 1); nudgeBy('btnNudgeD', 0, -1);
-    on('btnFrontView', 'click', function () { viewer.cam.yaw = -Math.PI / 2; viewer.cam.pitch = 0; viewer.requestRender(); });
-    on('btnSideView', 'click', function () { viewer.cam.yaw = 0; viewer.cam.pitch = 0; viewer.requestRender(); });
     on('sectionPos', 'input', renderSection);
     function toggleSection(forceCollapse) {
       const panel = $('sectionPanel'), body = $('sectionBody'), btn = $('btnSectionToggle');
@@ -8847,10 +9003,7 @@ var qrcode = function() {
       if (!hide) renderSection();
     }
     on('btnSectionToggle', 'click', function (e) { e.stopPropagation(); toggleSection(); });
-    on('sectionHead', 'click', function (e) {
-      if (e.target && e.target.closest && e.target.closest('.q')) return;
-      toggleSection();
-    });
+    on('sectionHead', 'click', function () { toggleSection(); });
     window.addEventListener('keydown', function (e) {
       const t = e.target;
       if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) {
@@ -8920,7 +9073,6 @@ var qrcode = function() {
     ensureHandles();
     viewer.onPick(onSurfacePick);
     bindEvents();
-    bindTooltip();
     renderPresetOptions('builtin:qr');
     updateBatchUI();
     syncControls();
@@ -8936,7 +9088,8 @@ var qrcode = function() {
       applyPreset, saveCurrentPreset, deletePreset, renderPresetOptions,
       batchGenerateLabels, alignSelected, distributeSelected, applyBatchColor, applyBatchMode,
       applyBatchToggle, applyBatchDelete, colorSummaryRows, exportColorCsv, itemPlaneBox, planeKeyOf,
-      loadCubeSample, buildCube3mf, toggleHelp, toggleItemHidden, toggleItemLock, updateItemList, updateBatchUI
+      loadCubeSample, buildCube3mf, toggleHelp, toggleItemHidden, toggleItemLock, updateItemList, updateBatchUI,
+      openDockPanel, closeDockPanel, toggleDockPanel, togglePanelCollapsed, setView
     };
     viewer.requestRender();
   }
