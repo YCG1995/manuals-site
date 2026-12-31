@@ -1315,6 +1315,12 @@
           </div>
         </div>
         <div class="info-act">
+          <div class="exp-title">离线分享 Share HTML</div>
+          <div class="exp-grid exp-grid-2">
+            <button class="btn" id="btnHtmlExport" title="把当前 PCB 与视图打包成一个独立的离线 HTML（内嵌 gzip 压缩数据，双击即可打开，无需原 .brd 文件）">导出 HTML（含 PCB + 视图）</button>
+          </div>
+        </div>
+        <div class="info-act">
           <div class="exp-title">设计报告 / 规则检查</div>
           <div class="exp-grid exp-grid-2">
             <button class="btn" id="btnReport" title="汇总板信息、叠层、图层、网络长度、元件统计并导出">打开设计报告</button>
@@ -3942,7 +3948,7 @@ const S = {
   loading: false, loadSeq: 0, parseWorker: null,
   progressiveActive: false, progQueue: [], progPending: 0, progTotalBatches: 0, progDoneBatches: 0,
   progPlanDone: false, progWorkerDone: false, progRaf: 0, specShapes: [], loadStartT: 0,
-  loadMeta: null, progStage: '', progPct: 0, workerMode: true,
+  loadMeta: null, docMeta: null, headBytes: null, progStage: '', progPct: 0, workerMode: true,
   progPaintQueue: [], progPaintScheduled: false, progSceneSig: '', usedWorker: false,
   // 性能优化：模型索引（网络→图层→图元下标）/ 异步场景细化任务
   netLayerIdx: null, netItemCount: null, netViaCount: null, fpRefMap: null, layerByKey: null, findCountCache: null,
@@ -5029,7 +5035,8 @@ function onWorkerModel(msg, name, size, headBytes) {
   S.progQueue.length = 0; S.progPending = 0; S.progDoneBatches = 0; S.progTotalBatches = 0;
   S.progPlanDone = false; S.progWorkerDone = false; S.progressiveActive = true;
   S.perf.tInflate = 0; S.perf.tPaint = 0; S.perf.tProgTotal = 0;
-  S.loadMeta = { name, formatId: doc.formatId || '', formatLabel: doc.formatLabel || '', versionLabel: doc.versionLabel || doc.formatLabel || '', verName: doc.verName || '', complete, diagCount: diagList.length };
+  S.loadMeta = { name, formatId: doc.formatId || '', formatLabel: doc.formatLabel || '', versionLabel: doc.versionLabel || doc.formatLabel || '', verName: doc.verName || '', complete, diagCount: diagList.length, ms };
+  S.docMeta = doc; S.headBytes = headBytes ? headBytes.slice(0, 64) : new Uint8Array(0);
   S.usedWorker = true;
   const __pi = performance.now();
   buildModelIndex();
@@ -7948,7 +7955,8 @@ async function loadFileLegacy(file, preBuf) {
     S.boardKey = boardStorageKeyOf(name, size, u8.subarray(0, 64));
     S.loadMeta = { name, formatId: docMeta.formatId || fmt.id, formatLabel: docMeta.formatLabel || fmt.label,
       versionLabel: docMeta.versionLabel || docMeta.formatLabel || fmt.label, verName: docMeta.verName || '',
-      complete, diagCount: diagList.length };
+      complete, diagCount: diagList.length, ms };
+    S.docMeta = docMeta; S.headBytes = u8.slice(0, 64);
     S.vis = new Set(); S.soloKey = ''; S.soloPrev = null;
     S.defaultVis = new Set();
     for (const L of model.layers) {
@@ -13650,8 +13658,283 @@ $('fileInput').addEventListener('change', e => {
   e.target.value = '';
 });
 
+/* ==================== src/features/html_export.js ==================== */
+/* features: self-contained HTML export (current PCB + view, gzip-compressed) & embedded auto-load */
+/* ---------- 离线分享：把当前 PCB 与视图打包成单个可离线打开、可再次导出的 HTML ---------- */
+const BOARD_HTML_VERSION = 1;
+const EMBED_NODE_ID = 'brdEmbedData';
+const EMBED_TAG_OPEN = '<' + 'script id="' + EMBED_NODE_ID + '" type="application/octet-stream">';
+const EMBED_TAG_CLOSE = '<' + '/script>';
+const EMBED_ROUND = 1e4; // 坐标数值统一取整到 0.1 μm（1e-4 mm），显著缩小压缩体积且不影响显示/拾取精度
+
+// bootstrap 启动时调用：取出可能的內嵌数据节点（从 DOM 移除），再抓取「纯净」查看器页面模板
+let SELF_HTML = '';
+let EMBED_RAW_TEXT = '';
+function captureSelfHtml() {
+  const el = document.getElementById(EMBED_NODE_ID);
+  if (el) { EMBED_RAW_TEXT = el.textContent || ''; el.remove(); }
+  SELF_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+}
+
+function bytesToB64(u8) {
+  let s = '';
+  const CH = 0x8000;
+  for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + CH, u8.length)));
+  return btoa(s);
+}
+function b64ToBytes(b64) {
+  const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+async function gzipBytes(u8) {
+  if (typeof CompressionStream === 'undefined') throw new Error('当前浏览器不支持 CompressionStream（gzip 压缩）');
+  const stream = new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function gunzipBytes(u8) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持 DecompressionStream（gzip 解压）');
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function embedRoundReplacer(k, v) {
+  if (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e9) return Math.round(v * EMBED_ROUND) / EMBED_ROUND;
+  return v;
+}
+
+// 拷贝模型并剔除运行时附加到图层上的字段（_pbb/_pbbN/_pidx 拾取预建、_bld/_bldPartial 分片建批中间态），
+// 避免把缓存/中间态当数据写进载荷（VCU118 实测曾因此多出 ~11MB gzip）
+function cleanModelForEmbed(model) {
+  const out = {};
+  for (const k in model) if (k[0] !== '_') out[k] = model[k];
+  out.layers = (model.layers || []).map(L => {
+    const o = {};
+    for (const k in L) if (k[0] !== '_') o[k] = L[k];
+    return o;
+  });
+  return out;
+}
+
+// 组装内嵌载荷：当前板 model + IR（剔除已释放的 figures）+ 视图快照 + 文件元信息
+function buildEmbedPayload() {
+  if (!S.model || !S.ir || !S.file) return null;
+  const ir = S.ir;
+  const nFig = Array.isArray(ir.figures) ? ir.figures.length : (ir._nFigures != null ? ir._nFigures : ((ir.stats && ir.stats.figures) || 0));
+  const irOut = Object.assign({}, ir, { figures: null, _nFigures: nFig, _heavyReleased: true });
+  const hb = (S.headBytes && S.headBytes.length) ? S.headBytes.subarray(0, 64) : new Uint8Array(0);
+  return {
+    app: 'BRD Viewer', kind: 'board-embed', v: BOARD_HTML_VERSION, ts: Date.now(),
+    board: { name: S.file.name || 'board.brd', size: S.file.size || 0, head64: bytesToB64(hb), boardKey: S.boardKey || '' },
+    meta: { ms: (S.loadMeta && S.loadMeta.ms) || 0 },
+    docMeta: S.docMeta || null,
+    view: buildSnapshot(),
+    model: cleanModelForEmbed(S.model),
+    ir: irOut
+  };
+}
+
+// 生成离线 HTML 文本（不触发下载）：供「导出 HTML」按钮与 window.__brd.buildBoardHTML 使用
+async function buildBoardHTML(onProgress) {
+  if (!S.model || !S.ir || !S.file) throw new Error('请先打开 .brd 文件');
+  if (S.loading || S.progressiveActive) throw new Error('板子仍在加载中，请等待加载完成再导出');
+  if (!SELF_HTML) throw new Error('缺少页面模板（内部错误）');
+  const prog = (msg, pct) => { if (typeof onProgress === 'function') { try { onProgress(msg, pct); } catch (e) {} } };
+  prog('序列化 PCB 与视图数据…', 8);
+  await new Promise(r => setTimeout(r, 20));
+  const payload = buildEmbedPayload();
+  const json = JSON.stringify(payload, embedRoundReplacer);
+  prog('gzip 压缩数据…', 35);
+  await new Promise(r => setTimeout(r, 20));
+  const gz = await gzipBytes(new TextEncoder().encode(json));
+  prog('打包离线 HTML…', 88);
+  await new Promise(r => setTimeout(r, 20));
+  const b64 = bytesToB64(gz);
+  const boardName = (S.file && S.file.name) || 'PCB';
+  const title = 'BRD Viewer · ' + boardName + '（离线快照）';
+  const escTitle = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let html = SELF_HTML.replace(/<title>[^<]*<\/title>/, () => '<title>' + escTitle + '</title>');
+  const idx = html.indexOf('<script>');
+  if (idx < 0) throw new Error('页面模板缺少脚本入口');
+  html = html.slice(0, idx) + EMBED_TAG_OPEN + b64 + EMBED_TAG_CLOSE + '\n' + html.slice(idx);
+  return { html, jsonBytes: json.length, gzBytes: gz.length, b64Bytes: b64.length, htmlBytes: html.length, board: boardName };
+}
+
+let _htmlExportBusy = false;
+async function exportBoardHTML() {
+  if (!S.model || !S.ir) { showToast('请先打开 .brd 文件', true, 2200); return false; }
+  if (S.loading || S.progressiveActive) { showToast('板子仍在加载中，请等待加载完成再导出 HTML', true, 2800); return false; }
+  if (_htmlExportBusy) { showToast('正在导出离线 HTML，请稍候…', false, 1600); return false; }
+  _htmlExportBusy = true;
+  const btn = $('btnHtmlExport'); if (btn) btn.disabled = true;
+  const mb = x => (x / 1048576).toFixed(2) + ' MB';
+  showToast('正在压缩并导出离线 HTML…', false, 2400);
+  setStatus('正在生成离线 HTML（gzip 压缩 PCB 与视图）…', false);
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    const r = await buildBoardHTML((msg, pct) => { setStatus('生成离线 HTML：' + msg + ' ' + pct + '%', false); });
+    const fn = baseName() + '_view.html';
+    download(fn, r.html, 'text/html');
+    showToast('已导出 ' + fn + '（' + mb(r.htmlBytes) + '，其中 gzip 压缩数据 ' + mb(r.gzBytes) + '）', false, 3800);
+    setStatus('已导出离线 HTML：' + fn + '（' + mb(r.htmlBytes) + '，gzip 数据 ' + mb(r.gzBytes) + '）', true);
+    return { file: fn, htmlBytes: r.htmlBytes, gzBytes: r.gzBytes, jsonBytes: r.jsonBytes };
+  } catch (err) {
+    console.error(err);
+    showToast('导出 HTML 失败：' + (err && err.message ? err.message : err), true, 5000);
+    setStatus('导出 HTML 失败', true);
+    return false;
+  } finally {
+    _htmlExportBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+// 将内嵌载荷还原为当前板：与 Worker 加载路径同一套状态重置 / 索引 / UI 管线，再套用内嵌视图快照
+function adoptEmbeddedBoard(payload) {
+  const __pt0 = performance.now();
+  S.perf = S.perf || {};
+  const board = payload.board || {};
+  const name = board.name || 'board.brd';
+  const size = Number(board.size) || 0;
+  const headBytes = board.head64 ? b64ToBytes(board.head64) : new Uint8Array(0);
+  const ir = payload.ir || {};
+  const doc = payload.docMeta || {
+    formatId: ir.format || '', formatLabel: (ir.format || 'PCB'), versionLabel: ir.version ? ('Allegro ' + ir.version) : (ir.format || 'PCB'),
+    verName: ir.version || '', profileText: (ir.format || 'PCB') + (ir.version ? ' ' + ir.version : ''), complete: true, hdr: {},
+    blocks: { size: (ir.stats && ir.stats.figures) || 0 }, stats: ir.stats || {}, diags: []
+  };
+  const model = payload.model;
+  if (!model || !model.bbox || !(model.bbox[2] - model.bbox[0] > 0)) return false;
+  const totalItems = (model.layers || []).reduce((n, l) => n + ((l.items && l.items.length) || 0), 0);
+  if (!totalItems) return false;
+  if (ir && ir._heavyReleased) ir.figures = null;
+
+  S.model = model; S.ir = ir; S.file = { name, size };
+  if (typeof V3D !== 'undefined') { V3D._cache3d = null; }
+  S.boardKey = board.boardKey || boardStorageKeyOf(name, size, headBytes);
+  S.headBytes = headBytes; S.docMeta = doc;
+  S.vis = new Set(); S.soloKey = ''; S.soloPrev = null;
+  S.defaultVis = new Set();
+  for (const L of model.layers) {
+    if (L.kind === 'cu' || L.kind === 'outline' || L.kind === 'silk') { S.vis.add(L.key); S.defaultVis.add(L.key); }
+  }
+  S.measure = null; S.pendingA = null; S.mDown = null; S.dragging = false;
+  S.selNet = ''; S.hoverNet = ''; S.selClass = '';
+  S.hl = null; S.hlNets = new Set(); S.hoverPick = null; S.hoverKey = '';
+  S.shadow = false; S.showRats = false; S.inspectMode = false; S.multiHlMode = false; S.colorTargets = [];
+  if (S.hoverTimer) { clearTimeout(S.hoverTimer); S.hoverTimer = 0; }
+  loadNetColorsForBoard();
+  S.bookmarks = []; S.bmBoard = name;
+  S.focusBox = null; S.boxZoom = null; S.boxZoomMode = false; S.measureMode = false;
+  S.showDrills = true; S.flipX = false; S.cacheValid = false; S.hudPos = null;
+  S.searchQuery = ''; S.searchResults = []; S.searchTotal = 0; S.searchSel = -1;
+  if ($('searchInput')) $('searchInput').value = '';
+  if ($('searchType')) $('searchType').value = 'all';
+  if ($('btnDrills')) $('btnDrills').classList.add('on');
+  if ($('btnSide')) $('btnSide').classList.remove('on'); if (S.toolMode || S.inspectMode) { S.toolMode = ''; S.inspectMode = false; }
+  if (typeof closeColorModal === 'function') closeColorModal();
+  if (typeof closeDrcModal === 'function') closeDrcModal();
+  S.drc = null; S.drcFilter = ''; S.drcScroll = 0;
+  if (typeof closeCtxMenu === 'function') closeCtxMenu();
+  if (typeof shadowFocusReset === 'function') shadowFocusReset();
+  if (typeof colorCacheRelease === 'function') colorCacheRelease();
+  if (typeof hlReleaseCache === 'function') hlReleaseCache();
+  if ($('chkRats')) $('chkRats').checked = false;
+  syncModeUI();
+  S.findCats = new Set(['groups', 'shape', 'comps', 'symbols', 'func', 'nets', 'pin', 'via', 'cline', 'lines', 'void', 'clineSeg', 'otherSeg', 'figure', 'drc', 'text', 'ratT']);
+  S.catHide = new Map(); S.pick = null;
+  S.activeKey = (model.layers.find(l => l.kind === 'cu') || model.layers[0] || {}).key || '';
+  S.films = buildFilms(model); S.filmName = S.films.length ? S.films[0].name : '';
+  empty.style.display = 'none';
+  setDocPill(name, name + ' · ' + (doc.versionLabel || doc.formatLabel || ''));
+  setNoDoc(false);
+  if (isMobileLayout()) closeDrawers();
+  const srcMs = (payload.meta && Number(payload.meta.ms)) || 0;
+  fillInfo(headBytes, doc, ir, model, name, size, srcMs);
+  S.doc = null;
+  if (typeof pickPrebuildCancel === 'function') pickPrebuildCancel();
+  S.structRebuilding = false; S.viewJumpPending = false;
+  if (typeof resetOverviewCache === 'function') resetOverviewCache();
+  cancelSceneRefine(); S.needRefine = false;
+  if (typeof cancelHiddenPrebuild === 'function') cancelHiddenPrebuild();
+  if (typeof cancelLayerKick === 'function') cancelLayerKick();
+  S.batches = new Map(); S.netBatches = new Map(); S.drillBatch = null; S.specShapes = [];
+  S.progQueue.length = 0; S.progPending = 0; S.progDoneBatches = 0; S.progTotalBatches = 0;
+  S.progPlanDone = false; S.progWorkerDone = false; S.progressiveActive = false; S.loading = false;
+  S.loadMeta = {
+    name, formatId: doc.formatId || '', formatLabel: doc.formatLabel || '', versionLabel: doc.versionLabel || doc.formatLabel || '',
+    verName: doc.verName || '', complete: doc.complete !== false, diagCount: (doc.diags || []).length, ms: srcMs
+  };
+  S.usedWorker = false;
+  buildModelIndex();
+  buildNetclassIndex();
+  S.searchIndex = buildSearchIndex();
+  renderLayersUI(); renderNetsUI();
+  loadBookmarksForBoard(); updateHighlightUI(); updateStatus();
+  renderActiveUI(); renderFindUI(); renderVisUI(); renderStackupUI();
+  if ($('cardSearch')) $('cardSearch').style.display = '';
+  renderSearchResults();
+  resize();
+  let snap = { ok: false, warnings: [] };
+  if (payload.view) { try { snap = applySnapshot(payload.view) || snap; } catch (e) { console.warn('内嵌视图还原失败：', e); } }
+  S.cacheValid = false; S.progSceneSig = progSceneSig();
+  resetProgPaint();
+  draw();
+  const ms = Math.round(performance.now() - __pt0);
+  const warnTxt = (snap.warnings && snap.warnings.length) ? (' · ' + snap.warnings.length + ' 条视图还原提示') : '';
+  setStatus('已加载内嵌板 ' + name + '（' + (doc.versionLabel || doc.formatLabel || '') + '，' + model.layers.length + ' 个有内容图层，' + ms + ' ms · 内嵌快照' + warnTxt + '）', true);
+  // 首屏后与 Worker 收尾一致的异步任务：网络索引 / 拾取预建 / 释放 IR / 空闲预建隐藏层
+  setTimeout(() => {
+    try { if (S.model && S.netIdxReady === false) buildNetLayerIndex(); } catch (e) {}
+    try { if (typeof pickPrebuildStart === 'function') pickPrebuildStart(); } catch (e) {}
+    try { if (typeof releaseHeavyIR === 'function') releaseHeavyIR(); } catch (e) {}
+  }, 30);
+  if (typeof scheduleHiddenPrebuild === 'function') setTimeout(() => { try { scheduleHiddenPrebuild(); } catch (e) {} }, 900);
+  return true;
+}
+
+// 打开内嵌板：base64 → gunzip → JSON → adopt（自动还原内嵌视图）
+async function loadEmbeddedBoardFromText(b64) {
+  if (!b64) return false;
+  try {
+    setLoadProgress(true, '读取内嵌 PCB 数据…', 8);
+    setStatus('正在解压内嵌 PCB 数据…', false);
+    await new Promise(r => setTimeout(r, 20));
+    const gz = b64ToBytes(b64);
+    const raw = await gunzipBytes(gz);
+    setLoadProgress(true, '解析内嵌 PCB 数据…', 38);
+    setStatus('正在解析内嵌 PCB 数据…', false);
+    await new Promise(r => setTimeout(r, 20));
+    const payload = JSON.parse(new TextDecoder('utf-8').decode(raw));
+    if (!payload || payload.kind !== 'board-embed' || !payload.model || !payload.ir) throw new Error('内嵌数据格式不正确');
+    if (Number(payload.v) > BOARD_HTML_VERSION) throw new Error('内嵌数据版本 v' + payload.v + ' 高于当前查看器支持的 v' + BOARD_HTML_VERSION);
+    setLoadProgress(true, '构建视图与索引…', 66);
+    await new Promise(r => setTimeout(r, 20));
+    if (!adoptEmbeddedBoard(payload)) throw new Error('内嵌板数据无法建立视图');
+    setLoadProgress(false);
+    return true;
+  } catch (err) {
+    console.error(err);
+    try { resetLoadFlags(); } catch (e) {}
+    showToast('内嵌 PCB 加载失败：' + (err && err.message ? err.message : err), true, 7000);
+    setStatus('内嵌 PCB 加载失败：' + (err && err.message ? err.message : err), true);
+    if (!S.model) setNoDoc(true);
+    return false;
+  }
+}
+
+// bootstrap 末尾调用：若页面带有内嵌板数据则自动加载
+function startEmbeddedBoardLoad() {
+  if (!EMBED_RAW_TEXT) return false;
+  const raw = EMBED_RAW_TEXT; EMBED_RAW_TEXT = '';
+  setTimeout(() => { loadEmbeddedBoardFromText(raw); }, 0);
+  return true;
+}
+
 /* ==================== src/app/bootstrap.js ==================== */
 /* app: drag & drop, toolbar/panel/modal event bindings, window.__brd API */
+// 先抓取纯净页面模板与可能的内嵌板数据（供「导出 HTML」与原样再导出）
+captureSelfHtml();
 let dragDepth = 0;
 const isFileDrag = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
 window.addEventListener('dragenter', e => { if (!isFileDrag(e)) return; e.preventDefault(); dragDepth++; empty.classList.add('hover'); });
@@ -13772,6 +14055,7 @@ $('btnAsmBot').addEventListener('click', () => { if (!S.ir) return; const bn = b
 
 /* 视图快照导出 / 导入 */
 $('btnSnapExport').addEventListener('click', () => exportSnapshot());
+$('btnHtmlExport').addEventListener('click', () => { exportBoardHTML(); });
 $('btnSnapImport').addEventListener('click', () => { if (!S.ir) { showToast('请先打开 .brd 文件', true, 2200); return; } $('snapFileInput').click(); });
 $('snapFileInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) importSnapshotFile(f); e.target.value = ''; });
 
@@ -13848,6 +14132,8 @@ updateHighlightUI();
 resize();
 // 启动即预热字体度量与高亮反馈文案：第一次悬浮/点击高亮时才加载字体要付 ~19ms 的 measureText 抖动
 if (typeof warmFontMetrics === 'function') setTimeout(warmFontMetrics, 0);
+// 内嵌板（导出 HTML 产物）：启动后自动加载并还原视图
+startEmbeddedBoardLoad();
 window.__brd = { state: S, draw, fitView, requestRender, pickAt, applyFilm, buildDiagReport,
   setNet, setNetClass, toggleSide, cycleUnit, toggleBoxZoom, toggleMeasureMode, clearMarks, finishMeasure,
   locateNet, locateSearchResult, filterSearchResults, exportPNG, togglePanel, closeDrawers, isMobileLayout,
@@ -13863,6 +14149,7 @@ window.__brd = { state: S, draw, fitView, requestRender, pickAt, applyFilm, buil
   openColorModal, closeColorModal, assignNetColors, clearAllNetColors, netColorOf,
   soloLayer, netTraceLayerKeys, netTraceLayerNames, netLayerPathText, netLayerPathFull,
   buildSnapshot, applySnapshot, serializeSnapshot, importSnapshotText, exportSnapshot,
+  buildBoardHTML, exportBoardHTML,
   openDrcModal, closeDrcModal, runDrc, drcReportText, drcCSV, locateDrcViolation,
   exports: { netCSV, netProtel, netKiCad, netJSON, stackCSV, stackJSON, stackPNG, buildNetlist,
     buildBOM, bomCSV, pickPlaceCSV, assemblyPNG } };
