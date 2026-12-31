@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>3MF 表面标签（二维码 / 文字 / 图片）</title>
 <style>
 :root {
@@ -21,7 +21,7 @@
   --radius: 10px;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; overscroll-behavior: none; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -29,8 +29,10 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100dvh;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
+button { touch-action: manipulation; }
 
 /* ===== 顶栏（只保留高频操作 + ?） ===== */
 header {
@@ -67,8 +69,8 @@ header {
 
 /* ===== 主体：3D 视图占满，不再有固定左侧栏 ===== */
 main { flex: 1 1 auto; min-height: 0; position: relative; }
-#viewport { position: absolute; inset: 0; background: #13161d; overflow: hidden; }
-#glcanvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+#viewport { position: absolute; inset: 0; background: #13161d; overflow: hidden; touch-action: none; }
+#glcanvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* 3D 视图内的图标栏 */
 #viewDock {
@@ -165,7 +167,8 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 
 input[type=range] { width: 100%; accent-color: var(--accent); }
 .unit-input { display: flex; align-items: center; gap: 6px; }
-.unit-input input { width: 70px; }
+.row .unit-input input[type=number] { width: 76px; flex: 0 0 76px; }
+.unit-input span { white-space: nowrap; flex: 0 0 auto; }
 .mini-field { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
 .mini-field input, .mini-field select { width: 76px; background: #121722; border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; }
 .mini-field select { width: 84px; }
@@ -380,6 +383,107 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
   #sectionPanel { width: 270px; bottom: 38px; }
 }
 
+/* ===== 触控设备：更大的可点区域与防误触 ===== */
+@media (pointer: coarse) {
+  .btn.small { min-height: 34px; padding: 6px 10px; font-size: 12.5px; }
+  .btn { min-height: 38px; }
+  .icon-btn { min-width: 40px; min-height: 40px; font-size: 17px; }
+  .pad .btn { min-width: 42px; min-height: 40px; }
+  .help-fab { width: 36px; height: 36px; flex: 0 0 36px; }
+  .hl-handle { width: 32px; height: 32px; margin: -16px 0 0 -16px; font-size: 15px; touch-action: none; }
+  .swatch { width: 28px; height: 28px; }
+  .tabs button { padding: 10px 0; font-size: 14px; }
+  .item-list li { padding: 9px 8px; }
+  .item-list li .act { width: 34px; height: 34px; line-height: 34px; font-size: 15px; }
+  .pf-fix-btn { padding: 5px 10px; min-height: 32px; font-size: 12px; }
+  input[type=checkbox] { width: 18px !important; height: 18px !important; }
+  input, select, textarea { font-size: 16px; }
+  .inline-num { width: 64px; }
+  .row .unit-input input[type=number] { width: 94px; flex-basis: 94px; }
+  .row input[type=text], .row input[type=number], .row select, .row textarea,
+  .preset-ctl select, .preset-save-row input, .mini-field input, .mini-field select {
+    min-height: 36px; padding: 6px 8px;
+  }
+  .row textarea { min-height: 68px; }
+  .color-line input[type=color], .batch-head input[type=color] { min-width: 44px; min-height: 34px; }
+  .sec-head { min-height: 40px; }
+}
+
+/* ===== 手机 / 窄屏：底部横向图标栏 + 底部抽屉面板 ===== */
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1024px) {
+  header {
+    gap: 5px;
+    padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
+  }
+  .brand { font-size: 13.5px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .brand small { display: none; }
+  header .btn { padding: 6px 8px; font-size: 12px; min-height: 34px; }
+  header .btn.small { padding: 6px 9px; min-width: 36px; }
+  .help-fab { width: 34px; height: 34px; flex: 0 0 34px; }
+
+  #viewDock {
+    left: 50%; right: auto; top: auto;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    flex-direction: row; gap: 2px;
+    max-width: calc(100% - 12px);
+    padding: 4px; border-radius: 14px;
+    overflow-x: auto; scrollbar-width: none;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+  }
+  #viewDock::-webkit-scrollbar { display: none; }
+  .dock-btn { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 10px; }
+  .dock-btn svg { width: 20px; height: 20px; }
+  .dock-btn span { font-size: 10px; }
+
+  /* 浮动面板改为底部抽屉，避免遮挡 3D 视图上半部分 */
+  .dock-panel {
+    left: 8px; right: 8px; top: auto;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    width: auto; max-width: none;
+    max-height: min(62dvh, 540px);
+    border-radius: 14px;
+  }
+  .dock-panel.collapsed { bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .panel-head { padding: 9px 9px 9px 14px; min-height: 44px; }
+  .panel-head b { font-size: 13.5px; }
+  .panel-mini { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+  #panelBody {
+    padding: 10px 12px 18px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  #viewBtns { right: 8px; top: calc(8px + env(safe-area-inset-top)); gap: 4px; }
+  #viewBtns .btn { padding: 6px 8px; min-height: 34px; font-size: 12px; }
+  #viewStats {
+    left: 8px; bottom: calc(68px + env(safe-area-inset-bottom));
+    max-width: calc(100% - 16px); font-size: 11px; padding: 3px 8px;
+  }
+  #sectionPanel {
+    right: 8px; bottom: calc(68px + env(safe-area-inset-bottom));
+    width: 260px; max-width: calc(100% - 16px);
+  }
+  #sectionPanel .sec-head { padding: 9px 10px; }
+  #toast { bottom: calc(138px + env(safe-area-inset-bottom)); max-width: 86vw; }
+  .modal-mask { padding: 8px; }
+  .modal-card { max-height: 94dvh; padding: 12px 12px 16px; border-radius: 12px; }
+  .help-table td:first-child { white-space: normal; width: 38%; }
+  #ctxMenu { min-width: 190px; padding: 6px; }
+  #ctxMenu button { padding: 10px 12px; font-size: 13.5px; min-height: 40px; }
+}
+
+@media (max-width: 560px) {
+  .hide-sm { display: none; }
+  .btn-txt { display: none; }
+}
+@media (max-width: 360px) {
+  header { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  header .btn.small { min-width: 32px; padding-left: 6px; padding-right: 6px; }
+  .brand { font-size: 12.5px; }
+}
+
 </style>
 </head>
 <body>
@@ -387,11 +491,11 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 <header>
   <div class="brand">3MF 表面标签<small>离线工具 · 表面换色 / 多色</small></div>
   <div class="header-spacer"></div>
-  <button class="btn small" id="btnUndo" disabled title="撤销 Ctrl+Z">↶ 撤销</button>
-  <button class="btn small" id="btnRedo" disabled title="重做 Ctrl+Shift+Z">↷ 重做</button>
-  <button class="btn" id="btnOpen">打开 3MF</button>
+  <button class="btn small" id="btnUndo" disabled title="撤销 Ctrl+Z">↶ <span class="btn-txt">撤销</span></button>
+  <button class="btn small" id="btnRedo" disabled title="重做 Ctrl+Shift+Z">↷ <span class="btn-txt">重做</span></button>
+  <button class="btn" id="btnOpen">打开 <span class="hide-sm">3MF</span></button>
   <input type="file" id="fileInput" accept=".3mf,.zip,model/*" hidden>
-  <button class="btn primary" id="btnExport" disabled>导出 3MF</button>
+  <button class="btn primary" id="btnExport" disabled>导出 <span class="hide-sm">3MF</span></button>
   <button class="help-fab" id="btnHelp" title="帮助与全部说明（?）" aria-label="帮助与全部说明">?</button>
 </header>
 
@@ -639,6 +743,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
           </div>
           <label class="check"><input type="checkbox" id="chkSnapAxis" checked><span>法向吸附坐标轴</span></label>
           <label class="check"><input type="checkbox" id="chkClickCenter"><span>单击时居中并适配</span></label>
+          <label class="check"><input type="checkbox" id="chkCurvedFit" checked><span>自动贴合曲面 / 多面（弧面、倒角）</span></label>
           <div class="kv"><span class="k">当前平面</span><span class="v" id="planeInfo">—</span></div>
           <div id="labelWarn" class="warn box" style="display:none"></div>
 
@@ -818,7 +923,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       <b>? 帮助与全部说明</b>
       <button class="btn small" id="btnHelpClose">关闭</button>
     </div>
-    <div class="help-intro">界面说明集中在这里。主界面只保留 3D 视图左侧的图标栏：点击图标展开面板，再点一次或点“收起/×”即可折叠。</div>
+    <div class="help-intro">界面说明集中在这里。主界面只保留 3D 视图上的图标栏（桌面在左侧竖排，手机/平板在底部横排）：点击图标展开面板，再点一次或点“收起/×”即可折叠；手机上面板以底部抽屉形式出现，不遮挡上半部模型。</div>
 
     <section class="help-sec">
       <h4>图标栏（从左到右）</h4>
@@ -833,9 +938,12 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
     </section>
 
     <section class="help-sec">
-      <h4>鼠标与视图</h4>
+      <h4>鼠标与触控视图</h4>
       <ul>
-        <li>左键拖动空白处：旋转视角；右键 / Shift + 拖动：平移；滚轮：缩放。</li>
+        <li><b>鼠标：</b>左键拖动空白处旋转视角；右键 / Shift + 拖动平移；滚轮缩放。</li>
+        <li><b>单指触控：</b>在空白处单指拖动旋转视角；轻点模型表面放置/移动当前标签；按住标签直接拖动。</li>
+        <li><b>双指触控：</b>两指同时拖动平移模型；双指张开/捏合缩放视图。双指按下时会自动取消单指拖动，避免误移标签。</li>
+        <li><b>长按标签：</b>约 0.5 秒弹出右键菜单（复制、层级、重命名、隐藏/锁定、删除），按钮已加大方便手指点击。</li>
         <li>单击模型表面：在该位置放置或移动当前标签；Alt + 单击：新增一个标签。</li>
         <li>按住标签直接拖动：沿表面平移，并自动限制在当前平面范围内；方向键微调 0.5 mm，Shift + 方向键 2 mm；Delete / Backspace 删除。</li>
         <li>右上角 <b>俯视 / 正视 / 右视 / 复位</b>：一键切到正交视角或重新适配模型。</li>
@@ -888,6 +996,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
         <li>选中标签后，3D 视图中会显示虚线框、旋转手柄和缩放手柄；拖动时靠近平面中心、边界或其他标签会自动吸附并显示蓝色参考线。在模型表面单击可移动到点击点（默认“点哪放哪”）；勾选“单击时居中并适配”会放到平面中心。按住标签可直接拖动。</li>
         <li>“自动适配平面”按留边自动确定尺寸；修改数值或点 −/+ 会切到手动尺寸。“面内旋转”0° 为模型表面默认方向；偏移 U / V 单位为 mm；方向键或方向按钮可微调。</li>
         <li>“法向吸附坐标轴”：接近水平/垂直时自动摆正。“放到最大平面”始终放到最大平面中心；“居中”把当前标签移回所在平面中心。</li>
+        <li><b>曲面 / 多面贴合：</b>勾选“自动贴合曲面 / 多面”后，若点击处平面区域太小（弧面、圆柱、球面、倒角或细密网格），会自动沿相连曲面扩展一圈并按切平面投影贴合；图案颜色沿真实曲面映射，居中时以贴合区域中心为锚点。凸起/凹刻模式仍按点击处切平面成形，复杂曲面建议使用“表面换色”。</li>
         <li><b>成形方式</b>：表面换色只换颜色/材料、不改变模型形状；凸起生成独立浮雕标签对象；凹刻会把图案四周抬高、图案面留在原表面。凸起/凹刻可用自动深度（按图案精细度选择）或手动设置相对表面的高度差。</li>
       </ul>
     </section>
@@ -13987,6 +14096,25 @@ var qrcode = function() {
   const MATERIAL_NS = 'http://schemas.microsoft.com/3dmanufacturing/material/2015/02';
 
   /**
+   * Bambu Studio / OrcaSlicer 单三角形 paint_color 位编码（整面同一耗材槽）：
+   * 位流从低位读：2bit split_sides=0 + 2bit state（1..2 直接编码；>=3 先写 3 再写累加 nibble，直到 nibble < 15）。
+   * 每个 hex 字符为 4bit，低位 nibble 先写，所以最终按 nibble 逆序拼成字符串。
+   */
+  function bambuPaintCode(slot) {
+    slot = Math.floor(Number(slot) || 0);
+    if (slot <= 0) return '';
+    if (slot <= 2) return (slot << 2).toString(16).toUpperCase();
+    let rem = slot - 3;
+    const nibbles = [];
+    while (rem >= 15) { nibbles.push(15); rem -= 15; }
+    nibbles.push(rem);
+    nibbles.unshift(12); // 低 4bit: split=0, state=3
+    let s = '';
+    for (let i = nibbles.length - 1; i >= 0; i--) s += nibbles[i].toString(16).toUpperCase();
+    return s;
+  }
+
+  /**
    * 在模型 XML 中做两类修改：
    *  1) embed：把宿主 object 的网格按“嵌入雕刻”结果改写（删除被切的三角形，追加凹腔/碎面三角形，凹腔三角形可带标签颜色 pid/p1..）
    *  2) 追加多个带颜色的 label object（各占一个 object，便于切片器按对象分色）
@@ -13999,6 +14127,9 @@ var qrcode = function() {
   function appendLabelObjects(xmlText, items, opts) {
     items = items || [];
     const embed = (opts && opts.embed) || [];
+    // Bambu 原生工程模式：不写 m:colorgroup / pid，而是按 Bambu 的 paint_color 位编码指定每个三角形所用耗材槽
+    const nativeBambu = !!(opts && opts.nativeBambu);
+    const nativeSlots = (nativeBambu && opts && opts.bambuColorSlots) || null;
 
     // 1) 颜色去重（label 颜色 + embed 凹腔颜色）
     const colorIdx = new Map();
@@ -14010,8 +14141,14 @@ var qrcode = function() {
       if (!colorIdx.has(hex)) { colorIdx.set(hex, colors.length); colors.push(hex); }
       return colorIdx.get(hex);
     }
-    const uniformHost = opts && opts.uniformHostColor ? String(opts.uniformHostColor) : null;
+    const uniformHost = !nativeBambu && opts && opts.uniformHostColor ? String(opts.uniformHostColor) : null;
     const uniformIdx = uniformHost ? colorKey(uniformHost) : -1;
+    function nativeSlotOfColorIndex(ci) {
+      if (!nativeSlots || ci < 0 || ci >= colors.length) return 0;
+      const key = colors[ci].slice(0, 7); // '#RRGGBB'
+      const slot = nativeSlots[key];
+      return slot > 0 ? slot : 0;
+    }
     const pindexOf = [];
     for (const it of items) pindexOf.push(colorKey(it.color));
     const embedPindex = embed.map(function (eb) {
@@ -14048,7 +14185,7 @@ var qrcode = function() {
     let xml = xmlText;
     let colorgroupId = 0;
     let colorResXml = '';
-    if (colors.length) {
+    if (colors.length && !nativeBambu) {
       colorgroupId = nextId++;
       const swatches = colors.map(function (c) { return '<m:color color="' + c + '"/>'; }).join('');
       colorResXml = '<m:colorgroup id="' + colorgroupId + '">' + swatches + '</m:colorgroup>';
@@ -14148,7 +14285,9 @@ var qrcode = function() {
         return id;
       }
       function attrsNoV(tok) {
-        return tok.replace(/\s(?:v1|v2|v3)\s*=\s*"[^"]*"/g, '').replace(/\s+/g, ' ').trim();
+        // 只取属性串（去掉 <triangle .../> 标签外壳与 v1/v2/v3），否则会拼出嵌套的畸形标签
+        let s = String(tok).replace(/^<[^\s>]+/, '').replace(/\/?\s*>$/, '');
+        return s.replace(/\s(?:v1|v2|v3)\s*=\s*"[^"]*"/g, '').replace(/\s+/g, ' ').trim();
       }
       const triOut = [];
       let dropped = 0;
@@ -14187,7 +14326,20 @@ var qrcode = function() {
         const ia = wid(v[0], v[1], v[2]), ib = wid(v[3], v[4], v[5]), ic = wid(v[6], v[7], v[8]);
         const pi = embedPindex[e][k];
         let colAttr = '';
-        if (colorgroupId && uniformIdx >= 0) {
+        if (nativeBambu) {
+          if (pi >= 0) {
+            const slot = nativeSlotOfColorIndex(pi);
+            if (slot) colAttr = ' paint_color="' + bambuPaintCode(slot) + '"';
+            else if (at.srcTri != null && origTriTokens[at.srcTri]) {
+              const at0 = attrsNoV(origTriTokens[at.srcTri]);
+              if (at0) colAttr = ' ' + at0;
+            }
+          } else if (at.srcTri != null && origTriTokens[at.srcTri]) {
+            // 保留原表面碎片沿用来源三角形属性（Bambu 原生工程里可能已有 paint_color）
+            const at0 = attrsNoV(origTriTokens[at.srcTri]);
+            if (at0) colAttr = ' ' + at0;
+          }
+        } else if (colorgroupId && uniformIdx >= 0) {
           const ci = pi >= 0 ? pi : uniformIdx;
           colAttr = ' pid="' + colorgroupId + '" p1="' + ci + '" p2="' + ci + '" p3="' + ci + '"';
         } else if (pi >= 0 && colorgroupId) {
@@ -14356,12 +14508,15 @@ var qrcode = function() {
         vParts[j] = '<vertex x="' + fmtNum(pos[i]) + '" y="' + fmtNum(pos[i + 1]) + '" z="' + fmtNum(pos[i + 2]) + '"/>';
       }
       const tParts = new Array(idx.length / 3);
-      const triColorAttr = colorgroupId && uniformIdx >= 0
-        ? ' pid="' + colorgroupId + '" p1="' + pindexOf[k] + '" p2="' + pindexOf[k] + '" p3="' + pindexOf[k] + '"' : '';
+      const nativeSlot = nativeBambu ? nativeSlotOfColorIndex(pindexOf[k]) : 0;
+      const triColorAttr = nativeBambu
+        ? (nativeSlot ? ' paint_color="' + bambuPaintCode(nativeSlot) + '"' : '')
+        : (colorgroupId && uniformIdx >= 0
+          ? ' pid="' + colorgroupId + '" p1="' + pindexOf[k] + '" p2="' + pindexOf[k] + '" p3="' + pindexOf[k] + '"' : '');
       for (let i = 0, j = 0; i < idx.length; i += 3, j++) {
         tParts[j] = '<triangle v1="' + idx[i] + '" v2="' + idx[i + 1] + '" v3="' + idx[i + 2] + '"' + triColorAttr + '/>';
       }
-      const pidAttr = colorgroupId ? ' pid="' + colorgroupId + '" pindex="' + pindexOf[k] + '"' : '';
+      const pidAttr = nativeBambu ? '' : (colorgroupId ? ' pid="' + colorgroupId + '" pindex="' + pindexOf[k] + '"' : '');
       objectsXml += '<' + pfx + 'object id="' + id + '" type="model" name="' + escapeAttr(it.name || 'M3F_Label') + '"' + pidAttr + '>' +
         '<' + pfx + 'mesh><' + pfx + 'vertices>' + vParts.join('') + '</' + pfx + 'vertices><' + pfx + 'triangles>' + tParts.join('') + '</' + pfx + 'triangles></' + pfx + 'mesh></' + pfx + 'object>';
     }
@@ -14401,7 +14556,7 @@ var qrcode = function() {
   }
   global.M3FModel = {
     parseXML, parseModelFiles, flattenModel, appendMeshObject, appendLabelObjects,
-    parseTransform, applyMatrix, compose, invertTransform, IDENTITY, UNIT_MM, fmtNum
+    parseTransform, applyMatrix, compose, invertTransform, IDENTITY, UNIT_MM, fmtNum, bambuPaintCode
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -15121,8 +15276,8 @@ var qrcode = function() {
               outs.push(clipPolyHalf(strip, 0, -1, -ry1));       // y >= ry1
             }
             for (const o of outs) if (valid(o)) np.push(mkPiece(o, pc.color, pc.owner, pc.src, true));
-            // 图案矩形内部：换成该标签颜色（覆盖下层）
-            np.push(mkPiece(inside, op.color, opIdx, -1, true));
+            // 图案矩形内部：换成该标签颜色（覆盖下层）；保留所属宿主三角形 src，供曲面贴合时做 2D→3D 重心插值
+            np.push(mkPiece(inside, op.color, opIdx, pc.src, true));
           }
           pieces = np;
         }
@@ -15643,37 +15798,110 @@ var qrcode = function() {
       const dx = b.max[0] - b.min[0], dy = b.max[1] - b.min[1], dz = b.max[2] - b.min[2];
       b.diag = Math.hypot(dx, dy, dz) || 1;
       cam.target = [cx, cy, cz];
-      cam.dist = b.diag * 1.55;
+      // 竖屏（手机）时水平视野更窄，按较短视野边重新取景，避免模型左右被裁掉
+      const aspect = Math.max(0.1, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+      const tanMin = Math.tan(cam.fov / 2) * Math.min(1, aspect);
+      cam.dist = Math.max(b.diag * 1.55, (b.diag * 0.46) / Math.max(0.05, tanMin));
       cam.yaw = -Math.PI * 0.62;
       cam.pitch = 0.62;
       requestRender();
     }
 
-    /* ---------- 交互 ---------- */
+    /* ---------- 交互（鼠标 + 单指 / 双指触控） ---------- */
     let dragging = null;
     let moved = 0;
+    const pointers = new Map();
+    let pinch = null;
+    let longPressTimer = 0;
+    let longPressFired = false;
     const listeners = {
       pick: opts.onPick || function () {},
       labelDown: opts.onLabelDown || null,
       labelMove: opts.onLabelMove || null,
-      labelUp: opts.onLabelUp || null
+      labelUp: opts.onLabelUp || null,
+      longPress: opts.onLongPress || null
     };
+
+    function cancelLongPress() {
+      if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = 0; }
+    }
+    function pointerPair() {
+      const pts = [];
+      for (const p of pointers.values()) { pts.push(p); if (pts.length === 2) break; }
+      if (pts.length < 2) return null;
+      return {
+        dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        cx: (pts[0].x + pts[1].x) / 2,
+        cy: (pts[0].y + pts[1].y) / 2
+      };
+    }
 
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     canvas.addEventListener('pointerdown', function (e) {
-      canvas.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      // 第二根手指按下：取消单指拖动/标签拖动，进入双指缩放 + 平移
+      if (pointers.size === 2) {
+        cancelLongPress();
+        if (dragging && dragging.mode === 'label' && listeners.labelUp) listeners.labelUp(0, 0);
+        dragging = null;
+        moved = 0;
+        pinch = pointerPair();
+        return;
+      }
+      if (pointers.size > 2) return;
+
       moved = 0;
+      longPressFired = false;
       // 先问应用层：是否点中了某个标签（点中则进入“拖动标签”而不是旋转视角/放置）
       const grabbed = !!(listeners.labelDown && listeners.labelDown(e.clientX, e.clientY, e));
-      dragging = { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey, mode: grabbed ? 'label' : 'cam' };
+      dragging = {
+        x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey,
+        pointerId: e.pointerId, pointerType: e.pointerType || 'mouse',
+        mode: grabbed ? 'label' : 'cam'
+      };
       if (grabbed) canvas.style.cursor = 'grabbing';
+      // 长按：触控时在标签/空白处弹出右键菜单
+      if (e.pointerType === 'touch' && listeners.longPress) {
+        const pid = e.pointerId;
+        longPressTimer = setTimeout(function () {
+          longPressTimer = 0;
+          if (!dragging || dragging.pointerId !== pid || pinch || moved > 8) return;
+          longPressFired = true;
+          if (dragging.mode === 'label' && listeners.labelUp) listeners.labelUp(0, 0);
+          dragging = null;
+          canvas.style.cursor = 'crosshair';
+          if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* ignore */ } }
+          listeners.longPress(e.clientX, e.clientY, e);
+        }, 520);
+      }
     });
     canvas.addEventListener('pointermove', function (e) {
-      if (!dragging) return;
+      const p = pointers.get(e.pointerId);
+      if (p) { p.x = e.clientX; p.y = e.clientY; }
+
+      if (pinch) {
+        const pair = pointerPair();
+        if (!pair) return;
+        const spread = pair.dist / Math.max(1, pinch.dist);
+        cam.dist = Math.max(1e-3, cam.dist / spread);   // 双指张开 = 放大
+        const pdx = pair.cx - pinch.cx, pdy = pair.cy - pinch.cy;
+        if (pdx || pdy) {
+          const b = basis();
+          const k = cam.dist * 0.0016;
+          for (let i = 0; i < 3; i++) cam.target[i] += (-b.r[i] * pdx + b.u[i] * pdy) * k;
+        }
+        pinch = pair;
+        requestRender();
+        return;
+      }
+      if (!dragging || dragging.pointerId !== e.pointerId) return;
       const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
       dragging.x = e.clientX; dragging.y = e.clientY;
       moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 8) cancelLongPress();
       if (dragging.mode === 'label') {
         if (listeners.labelMove) listeners.labelMove(e.clientX, e.clientY, e);
         return;
@@ -15690,7 +15918,13 @@ var qrcode = function() {
       requestRender();
     });
     canvas.addEventListener('pointerup', function (e) {
-      if (!dragging) return;
+      pointers.delete(e.pointerId);
+      cancelLongPress();
+      if (pinch) {
+        if (pointers.size < 2) pinch = null;
+        return;
+      }
+      if (!dragging || dragging.pointerId !== e.pointerId) return;
       const d = dragging;
       dragging = null;
       if (d.mode === 'label') {
@@ -15698,15 +15932,25 @@ var qrcode = function() {
         if (listeners.labelUp) listeners.labelUp(e.clientX, e.clientY, e);
         return;
       }
-      const wasClick = d.button === 0 && !d.shift && moved < 5;
+      // 触控轻点允许少量手指抖动
+      const slop = d.pointerType === 'touch' ? 12 : 5;
+      const wasClick = d.button === 0 && !d.shift && moved < slop && !longPressFired;
       if (wasClick) listeners.pick(e.clientX, e.clientY, e);
     });
-    canvas.addEventListener('pointercancel', function () {
-      if (dragging && dragging.mode === 'label') {
-        canvas.style.cursor = 'crosshair';
-        if (listeners.labelUp) listeners.labelUp(0, 0);
+    canvas.addEventListener('pointercancel', function (e) {
+      pointers.delete(e.pointerId);
+      cancelLongPress();
+      if (pinch) {
+        if (pointers.size < 2) pinch = null;
+        return;
       }
-      dragging = null;
+      if (dragging && (!e || dragging.pointerId === e.pointerId)) {
+        if (dragging.mode === 'label') {
+          canvas.style.cursor = 'crosshair';
+          if (listeners.labelUp) listeners.labelUp(0, 0);
+        }
+        dragging = null;
+      }
     });
     canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
@@ -15865,7 +16109,8 @@ var qrcode = function() {
       autoDepth: true,
       depthMm: 0.5,
       snapAxis: true,
-      clickCenter: false
+      clickCenter: false,
+      curvedFit: true
     };
   }
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -15957,6 +16202,111 @@ var qrcode = function() {
       return [sx / Math.max(1, hull.length), sy / Math.max(1, hull.length)];
     }
     return [cx / (3 * a), cy / (3 * a)];
+  }
+
+  /* ---------- 复杂表面（弧面 / 多面 / 倒角）：局部切平面贴合区域 ---------- */
+  function tryCurvedPatch(clickPoint, n, trueNormal, triIndex, planeW, planeH, params, snapped) {
+    const flat = state.flat, P = flat.positions, N = flat.normals, T = flat.triCount;
+    let span = 16;
+    if (params && !params.autoFit) span = Math.max(0.5, Number(params.sizeMm) || 10);
+    if (params && params.kind === 'text' && !params.autoFit) span *= 2;
+    const want = Math.max(8, (params && params.autoFit) ? 18 : span);
+    // 原共面区域在两个方向都足够大：保持原来的平面放置行为
+    // （只在一个方向够大，如圆柱侧面的细长三角面，仍需要曲面贴合才能放下完整图案）
+    if (planeW >= want * 1.15 && planeH >= want * 1.15) return null;
+    const radius = clamp(want * 1.6, 12, 70);
+    const cosMax = Math.cos(55 * Math.PI / 180);
+    const cp = clickPoint;
+    const cand = [];
+    const triToCi = new Map();
+    for (let t = 0; t < T; t++) {
+      const o = t * 9;
+      const nx = N[o], ny = N[o + 1], nz = N[o + 2];
+      if (nx === 0 && ny === 0 && nz === 0) continue;
+      if (nx * trueNormal[0] + ny * trueNormal[1] + nz * trueNormal[2] < cosMax) continue;
+      const cx = (P[o] + P[o + 3] + P[o + 6]) / 3;
+      const cy = (P[o + 1] + P[o + 4] + P[o + 7]) / 3;
+      const cz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;
+      const dx = cx - cp[0], dy = cy - cp[1], dz = cz - cp[2];
+      if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
+      triToCi.set(t, cand.length);
+      cand.push(t);
+    }
+    if (cand.length < 2) return null;
+    let seed = triToCi.has(triIndex) ? triToCi.get(triIndex) : -1;
+    if (seed < 0) {
+      // 兜底：取距离点击点最近的候选三角形
+      let bd = Infinity;
+      for (let ci = 0; ci < cand.length; ci++) {
+        const o = cand[ci] * 9;
+        const cx = (P[o] + P[o + 3] + P[o + 6]) / 3 - cp[0];
+        const cy = (P[o + 1] + P[o + 4] + P[o + 7]) / 3 - cp[1];
+        const cz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3 - cp[2];
+        const d = cx * cx + cy * cy + cz * cz;
+        if (d < bd) { bd = d; seed = ci; }
+      }
+    }
+    function vk(t, k) {
+      const o = t * 9 + k * 3;
+      return Math.round(P[o] * 1000) + ',' + Math.round(P[o + 1] * 1000) + ',' + Math.round(P[o + 2] * 1000);
+    }
+    const edgeMap = new Map();
+    for (let ci = 0; ci < cand.length; ci++) {
+      const t = cand[ci];
+      for (let k = 0; k < 3; k++) {
+        const a = vk(t, k), b = vk(t, (k + 1) % 3);
+        const key = a < b ? a + '|' + b : b + '|' + a;
+        let arr = edgeMap.get(key);
+        if (!arr) { arr = []; edgeMap.set(key, arr); }
+        arr.push(ci);
+      }
+    }
+    const seen = new Uint8Array(cand.length);
+    const queue = [seed];
+    seen[seed] = 1;
+    const region = [];
+    let nonCoplanar = false;
+    while (queue.length && region.length < 3500) {
+      const ci = queue.pop();
+      const t = cand[ci];
+      region.push(t);
+      const o = t * 9;
+      const dotT = N[o] * trueNormal[0] + N[o + 1] * trueNormal[1] + N[o + 2] * trueNormal[2];
+      if (dotT < 0.9995) nonCoplanar = true;
+      for (let k = 0; k < 3; k++) {
+        const a = vk(t, k), b = vk(t, (k + 1) % 3);
+        const key = a < b ? a + '|' + b : b + '|' + a;
+        const arr = edgeMap.get(key);
+        if (!arr) continue;
+        for (const j of arr) if (!seen[j]) { seen[j] = 1; queue.push(j); }
+      }
+    }
+    if (region.length < 2 || !nonCoplanar) return null;
+    // 切平面坐标系：投影到点击处切平面；实际 3D 位置由宿主三角形重心插值还原
+    const { u0, v0 } = basisFromNormal(n);
+    const pts = [];
+    for (const t of region) {
+      const o = t * 9;
+      for (let k = 0; k < 9; k += 3) {
+        const rx = P[o + k] - cp[0], ry = P[o + k + 1] - cp[1], rz = P[o + k + 2] - cp[2];
+        pts.push([rx * u0[0] + ry * u0[1] + rz * u0[2], rx * v0[0] + ry * v0[1] + rz * v0[2]]);
+      }
+    }
+    const hull = M3FGeo.convexHull2D(pts);
+    if (!hull || hull.length < 3) return null;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of hull) {
+      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+    }
+    const anchor = (params && params.clickCenter) ? hullCentroid(hull) : [0, 0];
+    return {
+      origin: cp.slice(), n: n.slice(), u0, v0, hull, anchor, snapped: !!snapped, regionTris: region,
+      curved: true,
+      planeW: maxX - minX, planeH: maxY - minY,
+      planeArea: M3FGeo.polygonArea(hull),
+      curvedRadius: radius
+    };
   }
 
   /* ---------- 依据点击点 + 法向，求共面区域与放置信息 ---------- */
@@ -16063,9 +16413,16 @@ var qrcode = function() {
       if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
       if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
     }
+    const planeW = maxX - minX, planeH = maxY - minY;
+    if ((!params || params.curvedFit !== false) && triIndex >= 0) {
+      try {
+        const curved = tryCurvedPatch(clickPoint, n, trueNormal, triIndex, planeW, planeH, params, snapped);
+        if (curved) return curved;
+      } catch (e) { /* 曲面拟合失败时退回平面放置 */ }
+    }
     return {
       origin, n, u0, v0, hull, anchor, snapped, regionTris,
-      planeW: maxX - minX, planeH: maxY - minY,
+      planeW, planeH,
       planeArea: M3FGeo.polygonArea(hull)
     };
   }
@@ -16358,39 +16715,46 @@ var qrcode = function() {
       active.push({ it: it, g: g, L: L, pl: pl, p: p, grid: L.grid, ownerId: ownerId, inn: inn, inv: inv, det: det });
     }
 
-    // 2) 按「同一零件 + 同一平面」分组
+    // 2) 按「同一零件 + 同一平面」分组；曲面贴合标签各自使用自己的切平面坐标系
     const groups = [];
     for (const a of active) {
       const n = a.pl.n, o = a.pl.origin;
       let grp = null;
-      for (const G of groups) {
-        if (G.ownerId !== a.ownerId || vDot(G.n, n) < 0.999) continue;
-        const d = [o[0] - G.o[0], o[1] - G.o[1], o[2] - G.o[2]];
-        if (Math.abs(vDot(d, G.n)) < 0.02) { grp = G; break; }
+      if (!a.pl.curved) {
+        for (const G of groups) {
+          if (G.curved || G.ownerId !== a.ownerId || vDot(G.n, n) < 0.999) continue;
+          const d = [o[0] - G.o[0], o[1] - G.o[1], o[2] - G.o[2]];
+          if (Math.abs(vDot(d, G.n)) < 0.02) { grp = G; break; }
+        }
       }
       if (!grp) {
         grp = {
           ownerId: a.ownerId, inn: a.inn, inv: a.inv, det: a.det,
-          n: n.slice(), o: o.slice(), U: a.pl.u0.slice(), V: a.pl.v0.slice(), labels: []
+          n: n.slice(), o: o.slice(), U: a.pl.u0.slice(), V: a.pl.v0.slice(),
+          curved: !!a.pl.curved, labels: []
         };
         groups.push(grp);
       }
       grp.labels.push(a);
     }
 
-    // 3) 每个平面组做一次联合细分：按标签顺序叠放，图案覆盖、空白透明
+    // 3) 每个平面/切平面组做一次联合细分：按标签顺序叠放，图案覆盖、空白透明
     for (const G of groups) {
       const O = G.o, U = G.U, V = G.V;
       const triSet = new Set();
       for (const a of G.labels) for (const t of a.pl.regionTris) triSet.add(t);
       const hostTris = [];
+      const hostMap = G.curved ? new Map() : null;
       for (const t of triSet) {
-        const o = t * 9, poly = [];
+        const o = t * 9, poly = [], q2 = [];
         for (let k = 0; k < 9; k += 3) {
           const d = [P[o + k] - O[0], P[o + k + 1] - O[1], P[o + k + 2] - O[2]];
-          poly.push([vDot(d, U), vDot(d, V)]);
+          const px = vDot(d, U), py = vDot(d, V);
+          poly.push([px, py]);
+          if (hostMap) q2.push([px, py]);
         }
         hostTris.push({ i: t, p: poly });
+        if (hostMap) hostMap.set(t, { q: q2, P: [P[o], P[o + 1], P[o + 2], P[o + 3], P[o + 4], P[o + 5], P[o + 6], P[o + 7], P[o + 8]] });
       }
       const ops = [];
       for (const a of G.labels) {
@@ -16433,17 +16797,35 @@ var qrcode = function() {
       if (!lo) { lo = { remove: [], add: [] }; perObject.set(G.ownerId, lo); }
       for (const t of res.removed) { removed.add(t); lo.remove.push(t - inn.triStart); }
       const counts = new Array(ops.length).fill(0);
+      function mapTriPoint(tr, k, out, oi) {
+        const x = tr.p[k], y = tr.p[k + 1];
+        if (G.curved && hostMap && tr.src >= 0) {
+          const hm = hostMap.get(tr.src);
+          if (hm) {
+            const q0 = hm.q[0], q1 = hm.q[1], q2 = hm.q[2];
+            const den = (q1[1] - q2[1]) * (q0[0] - q2[0]) + (q2[0] - q1[0]) * (q0[1] - q2[1]);
+            if (Math.abs(den) > 1e-12) {
+              const l0 = ((q1[1] - q2[1]) * (x - q2[0]) + (q2[0] - q1[0]) * (y - q2[1])) / den;
+              const l1 = ((q2[1] - q0[1]) * (x - q2[0]) + (q0[0] - q2[0]) * (y - q2[1])) / den;
+              const l2 = 1 - l0 - l1;
+              const p3 = hm.P;
+              out[oi] = l0 * p3[0] + l1 * p3[3] + l2 * p3[6];
+              out[oi + 1] = l0 * p3[1] + l1 * p3[4] + l2 * p3[7];
+              out[oi + 2] = l0 * p3[2] + l1 * p3[5] + l2 * p3[8];
+              return;
+            }
+          }
+        }
+        out[oi] = O[0] + U[0] * x + V[0] * y;
+        out[oi + 1] = O[1] + U[1] * x + V[1] * y;
+        out[oi + 2] = O[2] + U[2] * x + V[2] * y;
+      }
       for (const tr of res.tris) {
         const painted = tr.owner != null;
         const color = painted ? (ops[tr.owner].color || '#ff9a3c') : null;
         if (painted) counts[tr.owner]++;
         const w = new Float32Array(9);
-        for (let k = 0; k < 9; k += 3) {
-          const x = tr.p[k], y = tr.p[k + 1];
-          w[k] = O[0] + U[0] * x + V[0] * y;
-          w[k + 1] = O[1] + U[1] * x + V[1] * y;
-          w[k + 2] = O[2] + U[2] * x + V[2] * y;
-        }
+        for (let v = 0; v < 3; v++) mapTriPoint(tr, v * 3, w, v * 3);
         added.push({ world: w, pocket: painted, pattern: painted, color: color });
         const v = new Float32Array(9);
         for (let k = 0; k < 3; k++) {
@@ -17657,7 +18039,10 @@ var qrcode = function() {
     const chkLbl = $('chkAutoDepth').closest('label');
     if (chkLbl) chkLbl.style.display = emb ? 'none' : '';
     const mh = $('modeHint');
-    if (mh) mh.textContent = emb ? '只换颜色/材料，不改变模型形状。' : (p.mode === 'emboss' ? '图案凸出表面，生成独立标签对象。' : '图案四周抬高，图案面留在原表面。');
+    if (mh) {
+      mh.textContent = emb ? '只换颜色/材料，不改变模型形状。' : (p.mode === 'emboss' ? '图案凸出表面，生成独立标签对象。' : '图案四周抬高，图案面留在原表面。');
+      if (a && a.placement && a.placement.curved && !emb) mh.textContent += ' 曲面贴合建议用「表面换色」，凸起/凹刻按点击处切平面成形。';
+    }
     $('rowManualDepth').style.display = (emb || p.autoDepth) ? 'none' : '';
     $('lblManualSize').textContent = p.kind === 'qr' ? '二维码边长 (mm)' : p.kind === 'image' ? '图片宽度 (mm)' : '字高 em (mm)';
     if (p.autoFit && a && a.geom && !a.geom.error) {
@@ -17668,7 +18053,8 @@ var qrcode = function() {
     if (a && a.geom && !a.geom.error) {
       $('sizeInfo').textContent = a.geom.info.sizeText;
       $('depthInfo').textContent = a.geom.info.depthText;
-      $('planeInfo').textContent = fmt(a.placement.planeW, 1) + ' × ' + fmt(a.placement.planeH, 1) + ' mm' + (a.placement.snapped ? '（已吸附轴向）' : '') + faceInfoText(a.placement.n);
+      const pl = a.placement;
+      $('planeInfo').textContent = (pl.curved ? '曲面贴合 · ' : '') + fmt(pl.planeW, 1) + ' × ' + fmt(pl.planeH, 1) + ' mm' + (pl.snapped ? '（已吸附轴向）' : '') + faceInfoText(pl.n);
     } else if (a && a.geom && a.geom.error) {
       $('sizeInfo').textContent = '—';
       $('depthInfo').textContent = '—';
@@ -18115,6 +18501,7 @@ var qrcode = function() {
     $('colorHex').textContent = colHex.toUpperCase();
     $('chkSnapAxis').checked = !!p.snapAxis;
     $('chkClickCenter').checked = !!p.clickCenter;
+    if ($('chkCurvedFit')) $('chkCurvedFit').checked = p.curvedFit !== false;
     $('rotRange').value = p.rotate;
     $('rotNum').value = p.rotate;
     $('offU').value = p.offU;
@@ -18400,7 +18787,7 @@ var qrcode = function() {
 
   /** 检测输入是否为 Bambu Studio / OrcaSlicer 的原生工程 3MF（带 project_settings.config 或 BambuStudio 版本标记） */
   function detectBambuProject() {
-    const info = { isBambu: false, hostColor: null };
+    const info = { isBambu: false, hostColor: null, psFile: null, psConfig: null };
     if (!state.files) return info;
     let ps = null;
     for (const f of state.files) {
@@ -18408,8 +18795,10 @@ var qrcode = function() {
     }
     if (ps) {
       info.isBambu = true;
+      info.psFile = ps;
       try {
         const j = JSON.parse(new TextDecoder('utf-8').decode(ps.data));
+        if (j && typeof j === 'object') info.psConfig = j;
         const fc = j && Array.isArray(j.filament_colour) ? j.filament_colour : null;
         if (fc && fc.length && /^#[0-9a-fA-F]{6}/.test(String(fc[0]))) info.hostColor = String(fc[0]).slice(0, 7);
       } catch (e) { /* ignore */ }
@@ -18418,6 +18807,104 @@ var qrcode = function() {
     if (/<metadata\s+name="Application"\s*>\s*(BambuStudio|OrcaSlicer)/i.test(xml) ||
         /<metadata\s+name="BambuStudio:3mfVersion"/.test(xml)) info.isBambu = true;
     return info;
+  }
+
+  /* ---------- Bambu 原生工程：保留工程设置 + 追加标签耗材 ---------- */
+  function normHex6(c) {
+    let hex = String(c || '#FF9A3C').trim().toUpperCase();
+    if (/^#[0-9A-F]{3}$/.test(hex)) hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+    if (/^#[0-9A-F]{8}$/.test(hex)) hex = hex.slice(0, 7);
+    if (!/^#[0-9A-F]{6}$/.test(hex)) hex = '#FF9A3C';
+    return hex;
+  }
+  // Bambu 工程里这些非 filament_ 前缀的数组也是按耗材槽并列的（与 project_settings.config 同长）
+  const BAMBU_PER_FILAMENT_KEYS = new Set([
+    'activate_air_filtration', 'additional_cooling_fan_speed', 'chamber_temperatures', 'circle_compensation_speed',
+    'close_fan_the_first_x_layers', 'complete_print_exhaust_fan_speed', 'cool_plate_temp', 'cool_plate_temp_initial_layer',
+    'counter_coef_1', 'counter_coef_2', 'counter_coef_3', 'counter_limit_max', 'counter_limit_min', 'diameter_limit',
+    'during_print_exhaust_fan_speed', 'enable_overhang_bridge_fan', 'enable_pressure_advance', 'eng_plate_temp',
+    'eng_plate_temp_initial_layer', 'fan_cooling_layer_time', 'fan_max_speed', 'fan_min_speed', 'first_x_layer_fan_speed',
+    'first_x_layer_optional_fan_speed', 'first_x_layer_part_fan_speed', 'first_x_layer_optional_fan_speed',
+    'full_fan_speed_layer', 'hole_coef_1', 'hole_coef_2', 'hole_coef_3', 'hole_limit_max', 'hole_limit_min',
+    'hot_plate_temp', 'hot_plate_temp_initial_layer', 'impact_strength_z', 'min_temperature_when_ec',
+    'no_slow_down_for_cooling_on_outwalls', 'nozzle_temperature_range_high', 'nozzle_temperature_range_low',
+    'optional_cooling_fan_speed', 'optional_fan_full_speed_layer', 'overhang_fan_speed', 'overhang_fan_threshold',
+    'overhang_threshold_participating_cooling', 'pre_start_fan_time', 'pressure_advance', 'reduce_fan_stop_start_freq',
+    'required_nozzle_HRC', 'slow_down_for_layer_cooling', 'slow_down_layer_time', 'slow_down_min_speed',
+    'supertack_plate_temp', 'supertack_plate_temp_initial_layer', 'temperature_vitrification', 'textured_plate_temp',
+    'textured_plate_temp_initial_layer', 'upward_compatible_machine', 'filament_retraction_distance_when_cut',
+    'filament_long_retractions_when_cut'
+  ]);
+  const BAMBU_NON_FILAMENT_KEYS = /^(extruder_|nozzle_diameter$|physical_extruder_map$|wipe_tower_|flush_multiplier$|first_layer_print_sequence$|other_layers_print_sequence$|machine_min_|max_layer_height$|min_layer_height$)/;
+
+  // 一次性把多个新耗材颜色追加到工程配置末尾；只扩展「按耗材槽并列」且原长度等于耗材数的数组
+  function appendBambuFilamentColors(cfg, colors) {
+    const oldColors = Array.isArray(cfg.filament_colour) ? cfg.filament_colour : [];
+    const F = oldColors.length;
+    const addN = colors.length;
+    if (!addN) return F;
+    if (!F) { cfg.filament_colour = colors.slice(); return addN; }
+    const NF = F + addN;
+    for (const k of Object.keys(cfg)) {
+      if (k === 'flush_volumes_matrix') continue;
+      const v = cfg[k];
+      if (!Array.isArray(v) || v.length !== F) continue;
+      if (BAMBU_NON_FILAMENT_KEYS.test(k) && !BAMBU_PER_FILAMENT_KEYS.has(k)) continue;
+      const isFilament = k.indexOf('filament_') === 0 || k.indexOf('default_filament_') === 0 || BAMBU_PER_FILAMENT_KEYS.has(k);
+      if (!isFilament) continue;
+      const pad = [];
+      for (let i = 0; i < addN; i++) pad.push(v[v.length - 1]);
+      cfg[k] = v.concat(pad);
+    }
+    // 冲料体积矩阵 F×F → (F+addN)×(F+addN)，旧值保持不变
+    if (Array.isArray(cfg.flush_volumes_matrix) && cfg.flush_volumes_matrix.length === F * F) {
+      const old = cfg.flush_volumes_matrix.map(Number);
+      const maxV = old.reduce((m, x) => Math.max(m, isFinite(x) ? x : 0), 0);
+      const mat = new Array(NF * NF);
+      for (let i = 0; i < NF; i++) for (let j = 0; j < NF; j++) {
+        if (i < F && j < F) mat[i * NF + j] = old[i * F + j];
+        else if (i === j) mat[i * NF + j] = 0;
+        else mat[i * NF + j] = maxV;
+      }
+      cfg.flush_volumes_matrix = mat.map(String);
+    }
+    for (let i = 0; i < addN; i++) {
+      const slot = F + i, color = colors[i];
+      if (Array.isArray(cfg.filament_colour) && cfg.filament_colour.length === NF) cfg.filament_colour[slot] = color;
+      if (Array.isArray(cfg.filament_multi_colour) && cfg.filament_multi_colour.length === NF) cfg.filament_multi_colour[slot] = color;
+      if (Array.isArray(cfg.filament_colour_type) && cfg.filament_colour_type.length === NF) cfg.filament_colour_type[slot] = '0';
+    }
+    return NF;
+  }
+
+  function prepareBambuNativeExport(overlayItems, cut, bambu) {
+    const cfg = JSON.parse(JSON.stringify(bambu.psConfig));
+    const existing = (Array.isArray(cfg.filament_colour) ? cfg.filament_colour : []).map(normHex6);
+    const slotsByColor = {};
+    existing.forEach(function (c, i) { if (!(c in slotsByColor)) slotsByColor[c] = i + 1; });
+    const need = [];
+    for (const it of overlayItems) need.push(normHex6(it.params.color || '#ff9a3c'));
+    if (cut && cut.perObject) {
+      for (const entry of cut.perObject.values()) {
+        for (const a of entry.add) if (a.color) need.push(normHex6(a.color));
+      }
+    }
+    let added = 0;
+    const newColors = [];
+    for (const color of need) {
+      if (slotsByColor[color]) continue;
+      newColors.push(color);
+      slotsByColor[color] = existing.length + newColors.length;
+      added++;
+    }
+    if (newColors.length) appendBambuFilamentColors(cfg, newColors);
+    return {
+      slotsByColor: slotsByColor,
+      addedCount: added,
+      totalFilaments: Array.isArray(cfg.filament_colour) ? cfg.filament_colour.length : 0,
+      settingsUpdated: added > 0,
+      projectConfig: cfg
+    };
   }
 
   /**
@@ -18459,8 +18946,11 @@ var qrcode = function() {
           color: it.params.color || '#ff9a3c'
         };
       });
-      // Bambu 原生工程：导出为标准多色 3MF（宿主原表面颜色也写入颜色组，便于 Bambu 颜色解析时分成“宿主材料 + 标签材料”）
+      // Bambu 原生工程：保留 project_settings/model_settings 等全部工程文件与打印设置，
+      // 仅在必要时向耗材列表追加标签颜色，并用 Bambu paint_color 位编码写入标签颜色
       const bambu = detectBambuProject();
+      const canNative = !!(bambu.isBambu && bambu.psConfig && Array.isArray(bambu.psConfig.filament_colour) && bambu.psConfig.filament_colour.length);
+      const nativePlan = canNative ? prepareBambuNativeExport(overlayItems, cut, bambu) : null;
       // 表面换色：改写宿主对象三角形（保留原几何形状，只把图案碎片换成标签颜色）
       const embedList = [];
       if (cut && cut.perObject) {
@@ -18470,14 +18960,23 @@ var qrcode = function() {
       }
       const res = M3FModel.appendLabelObjects(state.parsed.xmlText, labelItems, {
         embed: embedList,
-        // Bambu 工程转标准多色 3MF 时：整个模型统一成「宿主默认灰 + 标签色」，
-        // 每个三角形都显式写颜色，导入时不再出现未着色的额外灰色行
-        uniformHostColor: bambu.isBambu ? HOST_UNIFORM_COLOR : null
+        // 仅「Bambu 工程降级为标准多色 3MF」时统一写宿主灰；原生模式保留原工程材质
+        uniformHostColor: (bambu.isBambu && !nativePlan) ? HOST_UNIFORM_COLOR : null,
+        nativeBambu: !!nativePlan,
+        bambuColorSlots: nativePlan ? nativePlan.slotsByColor : null
       });
       const te = new TextEncoder();
       let entries;
-      if (bambu.isBambu) {
-        // 去掉 Bambu 工程私有元数据，重组为标准 3MF 包（只留内容类型、根关系、模型）
+      if (nativePlan) {
+        // 保留原工程包全部文件（project_settings/model_settings/缩略图/plate 信息/关系等），只替换模型并追加耗材
+        const psData = te.encode(JSON.stringify(nativePlan.projectConfig, null, 2));
+        entries = state.files.map(function (f) {
+          if (f.name === state.parsed.modelPath) return { name: f.name, data: te.encode(res.xml) };
+          if (nativePlan.settingsUpdated && /(^|\/)project_settings\.config$/i.test(f.name)) return { name: f.name, data: psData };
+          return { name: f.name, data: f.data };
+        });
+      } else if (bambu.isBambu) {
+        // 仅元数据像 Bambu 但缺少可用 project_settings 时：退回标准多色 3MF
         let xmlOut = neutralizeBambuXml(res.xml);
         const ct = state.files.find(function (f) { return f.name === '[Content_Types].xml'; });
         const ctData = ct ? ct.data : te.encode('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>');
@@ -18510,7 +19009,10 @@ var qrcode = function() {
       const downLabel = valid.some(function (it) { return it.placement && it.placement.n && it.placement.n[2] < -0.5; });
       const colorN = res.colors ? res.colors.length : 0;
       const waterTxt = (openEdges || nonManifold) ? ('；⚠ 网格校验：开放边 ' + openEdges + '，非流形边 ' + nonManifold) : '；网格校验通过（开放边 0）';
-      toast('已导出 ' + baseName + '_label.3mf（' + (bambu.isBambu ? '共 ' + colorN + ' 种颜色：宿主灰 + 标签色' : '颜色 ' + colorN + ' 种') +
+      const colorTxt = nativePlan
+        ? ('保留 Bambu 工程设置（耗材 ' + nativePlan.totalFilaments + ' 种' + (nativePlan.addedCount ? '，新增 ' + nativePlan.addedCount + ' 种标签色' : '，标签复用现有耗材') + '）')
+        : (bambu.isBambu ? '共 ' + colorN + ' 种颜色：宿主灰 + 标签色' : '颜色 ' + colorN + ' 种');
+      toast('已导出 ' + baseName + '_label.3mf（' + colorTxt +
         '，细分 ' + (cut ? cut.added.length.toLocaleString() : 0) + ' 面' + waterTxt +
         (downLabel ? '；⚠ 有标签在底面，俯视看不到' : '') + '）',
         downLabel || !!(openEdges || nonManifold));
@@ -18816,6 +19318,16 @@ var qrcode = function() {
     const el = $('toast');
     el.textContent = msg;
     el.classList.toggle('err', !!isErr);
+    // 手机底部抽屉打开时，把提示移到抽屉上方，避免挡住面板内容
+    let sheetMode = false;
+    try { sheetMode = window.matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1024px)').matches; } catch (e) {}
+    const panelEl = $('panel');
+    if (sheetMode && panelEl && panelEl.classList.contains('open')) {
+      const pr = panelEl.getBoundingClientRect();
+      el.style.bottom = Math.max(72, Math.round(window.innerHeight - pr.top + 8)) + 'px';
+    } else {
+      el.style.bottom = '';
+    }
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, isErr ? 4200 : 2600);
@@ -19488,6 +20000,7 @@ var qrcode = function() {
 
     $('chkSnapAxis').addEventListener('change', e => setParam('snapAxis', e.target.checked));
     $('chkClickCenter').addEventListener('change', e => setParam('clickCenter', e.target.checked));
+    if ($('chkCurvedFit')) $('chkCurvedFit').addEventListener('change', e => setParam('curvedFit', e.target.checked));
 
     $('rotRange').addEventListener('input', e => { $('rotNum').value = e.target.value; setParam('rotate', parseFloat(e.target.value) || 0); });
     $('rotNum').addEventListener('input', e => {
@@ -19608,6 +20121,12 @@ var qrcode = function() {
       viewer = M3FViewer.createViewer(canvas, {
         onPick: onSurfacePick,
         onLabelDown: onLabelDown, onLabelMove: onLabelMove, onLabelUp: onLabelUp,
+        onLongPress: function (x, y) {
+          const it = pickLabelAt(x, y);
+          if (!it) return;
+          if (it.id !== state.activeId) { state.activeId = it.id; syncControls(); rebuild(); }
+          showCtxMenu(x, y, it);
+        },
         onRender: function () { if (handlesReady) updateHandles(); }
       });
     } catch (e) {
