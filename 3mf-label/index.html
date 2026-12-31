@@ -313,6 +313,39 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
 #ctxMenu button:disabled { color: #5d6980; cursor: not-allowed; }
 #ctxMenu .sep { height: 1px; background: var(--line); margin: 4px 2px; }
 
+/* ===== 预设模板 / 批量与对齐 / 颜色清单 / 快捷键弹窗 ===== */
+.preset-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.preset-row > .lbl { flex: 0 0 60px; color: var(--muted); font-size: 12px; }
+.preset-ctl { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.preset-ctl select { flex: 1 1 auto; min-width: 0; background: #121722; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.preset-ctl .btn { flex: 0 0 auto; padding: 4px 6px; }
+.preset-save-row .file-row input[type=text] { flex: 1 1 auto; min-width: 0; background: #121722; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.item-list li input.sel-chk { width: 14px; height: 14px; flex: 0 0 14px; accent-color: var(--accent2); cursor: pointer; margin: 0; }
+.item-list li.selected { box-shadow: inset 2px 0 0 var(--accent2); }
+.batch-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.batch-head .batch-count { flex: 1 1 auto; color: var(--accent2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.batch-head input[type=color] { width: 36px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: #121722; cursor: pointer; }
+.batch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.align-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.batch-grid .btn, .align-grid .btn { width: 100%; padding: 4px 3px; font-size: 11.5px; }
+.gen-fields { flex-wrap: wrap; gap: 6px 10px; }
+.gen-fields .mini-field input { width: 52px; }
+.color-sum-title { margin: 9px 0 5px; padding-top: 8px; border-top: 1px dashed #2b3548; font-size: 11.5px; color: #a5b1c8; font-weight: 600; letter-spacing: .4px; }
+.color-summary { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.color-summary .cs-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 5px; background: rgba(255,255,255,.025); font-size: 11.5px; }
+.color-summary .cs-sw { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); flex: 0 0 12px; }
+.color-summary .cs-hex { font-variant-numeric: tabular-nums; letter-spacing: .3px; }
+.color-summary .cs-meta { color: var(--muted); margin-left: auto; text-align: right; }
+.color-summary .cs-empty { color: var(--muted); font-size: 11.5px; padding: 3px 2px; }
+.modal-mask { position: fixed; inset: 0; background: rgba(5,8,13,.66); display: none; align-items: center; justify-content: center; z-index: 180; padding: 18px; }
+.modal-mask.show { display: flex; }
+.modal-card { width: min(560px, 100%); max-height: 86vh; overflow: auto; background: #1a202c; border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.6); padding: 14px 16px; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+.help-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.help-table td { padding: 6px 8px; border-bottom: 1px solid rgba(44,53,71,.65); vertical-align: top; }
+.help-table td:first-child { color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; width: 38%; }
+.help-table tr:last-child td { border-bottom: 0; }
+
 @media (max-width: 900px) {
   main { flex-direction: column; }
   aside#panel { width: 100%; flex: 0 0 auto; max-height: 46vh; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
@@ -330,6 +363,7 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
   <div class="header-spacer"></div>
   <button class="btn small" id="btnUndo" disabled title="撤销 Ctrl+Z">↶ 撤销</button>
   <button class="btn small" id="btnRedo" disabled title="重做 Ctrl+Shift+Z">↷ 重做</button>
+  <button class="btn small" id="btnHelp" title="快捷键与操作说明">? 快捷键</button>
   <button class="btn" id="btnOpen">打开 3MF</button>
   <input type="file" id="fileInput" accept=".3mf,.zip,model/*" hidden>
   <button class="btn primary" id="btnExport" disabled>导出 3MF</button>
@@ -354,6 +388,7 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
         <button class="btn small" id="btnSaveProj" disabled title="保存模型与标签为工程文件">保存工程</button>
         <button class="btn small" id="btnOpenProj" title="打开工程文件">打开工程</button>
         <input type="file" id="projInput" accept=".json,.3mflabel" hidden>
+        <button class="btn small" id="btnCubeSample" title="加载内置 40×40×40 mm 立方体示例（顶面二维码 + 正面文字）">示例：立方体</button>
         <span class="tip ellipsis" id="draftInfo"></span>
       </div>
     </div>
@@ -369,11 +404,31 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
         </div>
       </div>
       <ul class="pf-list" id="preflightList"></ul>
+      <div class="color-sum-title">颜色 / 材料清单 <span class="q" data-tip="按标签颜色汇总：每种颜色对应多少标签、多少换色/网格三角面。可导出 CSV 交给打印或采购人员核对耗材。">?</span></div>
+      <div id="colorSummary" class="color-summary"></div>
+      <div class="btn-row"><button class="btn small" id="btnExportColors" disabled title="导出各颜色的标签数量与三角面统计">导出颜色清单 CSV</button></div>
     </div>
 
     <!-- 标签内容 -->
     <div class="card">
       <h3>标签内容 <span class="q" data-tip="先选内容类型并设置，再到右侧模型表面单击放置。">?</span></h3>
+      <div class="preset-row">
+        <label class="lbl">模板预设</label>
+        <div class="grow preset-ctl">
+          <select id="presetSelect" title="选择常用标签模板"></select>
+          <button class="btn small" id="btnPresetApply" title="把所选预设应用到当前标签（未选中标签时应用为新标签模板）">应用</button>
+          <button class="btn small" id="btnPresetSave" title="把当前标签设置保存为自定义预设">保存当前…</button>
+          <button class="btn small" id="btnPresetDel" title="删除选中的自定义预设">删除</button>
+        </div>
+      </div>
+      <div class="row preset-save-row" id="presetSaveRow" style="display:none">
+        <label class="lbl">预设名称</label>
+        <div class="grow file-row">
+          <input type="text" id="presetName" maxlength="24" placeholder="例如：设备铭牌">
+          <button class="btn small primary" id="btnPresetSaveOk">保存</button>
+          <button class="btn small" id="btnPresetSaveCancel">取消</button>
+        </div>
+      </div>
       <div class="tabs">
         <button id="tabQr" class="active">二维码</button>
         <button id="tabText">文字</button>
@@ -573,7 +628,59 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
         <button class="btn small" id="btnLower" disabled>下移一层</button>
         <button class="btn small danger" id="btnDelItem" disabled>删除</button>
       </div>
-      <div class="hintline">Alt + 单击新增标签；Delete 删除当前；方向键微调位置；双击名称可重命名；右键标签可打开菜单。</div>
+      <div class="hintline">Alt + 单击新增标签；Ctrl / Shift 点击列表或勾选框可多选；双击名称可重命名；右键标签可打开菜单。</div>
+    </div>
+
+    <!-- 批量与对齐 -->
+    <div class="card" id="batchCard">
+      <h3>批量与对齐 <span class="q" data-tip="先在标签列表勾选多个标签（Ctrl / Shift 可多选），再批量改颜色、成形方式、显示/锁定、删除，或对同一平面的标签做对齐与等距分布。">?</span></h3>
+      <div class="batch-head">
+        <span class="batch-count" id="selCount">已选 0 个</span>
+        <input type="color" id="batchColor" value="#ff9a3c" title="批量颜色">
+        <button class="btn small" id="btnBatchColor" disabled title="把所选颜色应用到所有选中标签">应用颜色</button>
+      </div>
+      <div class="batch-grid">
+        <button class="btn small" id="btnBatchEmbed" disabled>批量换色</button>
+        <button class="btn small" id="btnBatchEmboss" disabled>批量凸起</button>
+        <button class="btn small" id="btnBatchEngrave" disabled>批量凹刻</button>
+        <button class="btn small" id="btnBatchHide" disabled>隐藏选中</button>
+        <button class="btn small" id="btnBatchLock" disabled>锁定选中</button>
+        <button class="btn small danger" id="btnBatchDel" disabled>删除选中</button>
+      </div>
+      <div class="sec-title">对齐与等距（同一平面）</div>
+      <div class="align-grid">
+        <button class="btn small" id="btnAlignL" disabled title="左边缘对齐">左对齐</button>
+        <button class="btn small" id="btnAlignHC" disabled title="水平居中对齐">水平居中</button>
+        <button class="btn small" id="btnAlignR" disabled title="右边缘对齐">右对齐</button>
+        <button class="btn small" id="btnAlignT" disabled title="上边缘对齐">上对齐</button>
+        <button class="btn small" id="btnAlignVC" disabled title="垂直居中对齐">垂直居中</button>
+        <button class="btn small" id="btnAlignB" disabled title="下边缘对齐">下对齐</button>
+        <button class="btn small" id="btnDistH" disabled title="选中至少 3 个，按左右方向等距分布">水平等距</button>
+        <button class="btn small" id="btnDistV" disabled title="选中至少 3 个，按上下方向等距分布">垂直等距</button>
+      </div>
+      <div class="sec-title">批量生成网格标签</div>
+      <div class="row">
+        <label class="lbl">内容类型</label>
+        <div class="grow">
+          <select id="batchGenKind">
+            <option value="text" selected>文字（每行一条）</option>
+            <option value="qr">二维码（每行一条）</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label class="lbl">内容列表</label>
+        <div class="grow"><textarea id="batchGenLines" rows="3" placeholder="每行一条内容，例如：&#10;A-01&#10;A-02&#10;A-03&#10;A-04"></textarea></div>
+      </div>
+      <div class="row gen-fields">
+        <label class="mini-field">列数 <input type="number" id="batchGenCols" min="1" max="10" step="1" value="2"></label>
+        <label class="mini-field">间距 <input type="number" id="batchGenGap" min="0" step="0.5" value="2"> mm</label>
+        <label class="mini-field">尺寸 <input type="number" id="batchGenSize" min="0.5" step="0.5" value="5"> mm</label>
+      </div>
+      <div class="btn-row">
+        <button class="btn small primary" id="btnBatchGenerate" disabled>生成到当前平面</button>
+      </div>
+      <div class="hintline">使用当前标签所在平面（没有标签时自动选最大平面）；放不下会自动等比缩小字号/二维码。生成后全部新标签会被选中，便于统一改色。</div>
     </div>
   </aside>
 
@@ -609,6 +716,31 @@ label.lbl .q, span.q { margin-left: 2px; vertical-align: 0; }
     <div id="dropMask">松开鼠标，载入 3MF 文件</div>
   </section>
 </main>
+
+<div id="helpModal" class="modal-mask">
+  <div class="modal-card">
+    <div class="modal-head">
+      <b>快捷键与操作说明</b>
+      <button class="btn small" id="btnHelpClose">关闭</button>
+    </div>
+    <table class="help-table">
+      <tr><td>Ctrl + Z</td><td>撤销</td></tr>
+      <tr><td>Ctrl + Shift + Z / Ctrl + Y</td><td>重做</td></tr>
+      <tr><td>Ctrl + D</td><td>复制当前标签并偏移（1.5 mm）</td></tr>
+      <tr><td>Ctrl + A</td><td>全选所有标签（用于批量操作）</td></tr>
+      <tr><td>方向键 / Shift + 方向键</td><td>微调位置 0.5 mm / 2 mm</td></tr>
+      <tr><td>R / Shift + R</td><td>顺时针 / 逆时针旋转 90°</td></tr>
+      <tr><td>+ / -</td><td>放大 / 缩小标签</td></tr>
+      <tr><td>H / L</td><td>隐藏或显示 / 锁定或解锁当前标签</td></tr>
+      <tr><td>Delete / Backspace</td><td>删除当前标签（锁定标签不会删除）</td></tr>
+      <tr><td>Alt + 单击模型</td><td>在点击位置新增一个标签</td></tr>
+      <tr><td>Ctrl / Shift + 点击列表</td><td>多选标签，配合“批量与对齐”卡片使用</td></tr>
+      <tr><td>拖动标签 / 蓝色手柄</td><td>平移 / 旋转、缩放；按住 Ctrl 临时关闭吸附</td></tr>
+      <tr><td>Esc</td><td>关闭菜单、弹窗或退出输入框</td></tr>
+      <tr><td>?</td><td>打开或关闭本说明</td></tr>
+    </table>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -5486,6 +5618,7 @@ var qrcode = function() {
     flat: null,
     items: [],
     activeId: 0,
+    selectedIds: new Set(),
     nextId: 1,
     template: defaultParams('qr'),
     gridCache: new Map(),
@@ -5514,6 +5647,21 @@ var qrcode = function() {
   function getActive() {
     for (const it of state.items) if (it.id === state.activeId) return it;
     return null;
+  }
+  function normalizeSelection() {
+    if (!state.selectedIds) state.selectedIds = new Set();
+    const valid = new Set(state.items.map(function (x) { return x.id; }));
+    for (const id of Array.from(state.selectedIds)) if (!valid.has(id)) state.selectedIds.delete(id);
+    if (!state.selectedIds.size && getActive()) state.selectedIds.add(state.activeId);
+  }
+  function selectOnly(id) {
+    state.selectedIds = new Set();
+    if (id) state.selectedIds.add(id);
+    state.activeId = id || 0;
+  }
+  function getSelectedItems() {
+    normalizeSelection();
+    return state.items.filter(function (it) { return state.selectedIds.has(it.id); });
   }
   function curParams() {
     const a = getActive();
@@ -6480,6 +6628,7 @@ var qrcode = function() {
     state.items = (s.items || []).map(deserializeItem);
     state.activeId = s.activeId || 0;
     state.nextId = s.nextId || 1;
+    state.selectedIds = new Set(state.activeId ? [state.activeId] : []);
     state.template = clone(s.template || defaultParams('qr'));
     state.gridCache.clear();
     state.history.restoring = true;
@@ -6590,6 +6739,7 @@ var qrcode = function() {
     const rows = [];
     if (!state.parsed) {
       ul.innerHTML = '<li class="info"><span class="pf-ico">i</span><span>载入模型并放置标签后自动检查。</span></li>';
+      renderColorSummary();
       return;
     }
     const visible = state.items.filter(function (it) { return !it.hidden; });
@@ -6630,6 +6780,7 @@ var qrcode = function() {
     ul.innerHTML = rows.map(function (r) {
       return '<li class="' + r[0] + '"><span class="pf-ico">' + r[1] + '</span><span>' + escapeHtml(r[2]) + '</span></li>';
     }).join('');
+    renderColorSummary();
   }
 
   /* ---------- 画布变换手柄 / 对齐参考线 ---------- */
@@ -7021,11 +7172,13 @@ var qrcode = function() {
   function updateItemList() {
     const ul = $('itemList');
     ul.innerHTML = '';
+    normalizeSelection();
     $('itemEmpty').style.display = state.items.length ? 'none' : '';
     for (const it of state.items) {
       const li = document.createElement('li');
       li.dataset.id = String(it.id);
       if (it.id === state.activeId) li.className = 'active';
+      if (state.selectedIds.has(it.id)) li.classList.add('selected');
       if (it.hidden) li.classList.add('hidden-item');
       const sw = document.createElement('span');
       sw.className = 'sw';
@@ -7069,9 +7222,31 @@ var qrcode = function() {
         rebuild();
         toast(it.locked ? '已锁定标签 #' + it.id : '已解锁标签 #' + it.id);
       });
-      li.appendChild(sw); li.appendChild(nm); li.appendChild(meta); li.appendChild(eye); li.appendChild(lock);
-      li.addEventListener('click', function () {
-        state.activeId = it.id;
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'sel-chk';
+      chk.checked = state.selectedIds.has(it.id);
+      chk.title = '选中以批量操作（Ctrl / Shift 点击列表也可多选）';
+      chk.addEventListener('click', function (e) { e.stopPropagation(); });
+      chk.addEventListener('change', function (e) {
+        e.stopPropagation();
+        if (chk.checked) { state.selectedIds.add(it.id); state.activeId = it.id; }
+        else state.selectedIds.delete(it.id);
+        if (!state.selectedIds.size && getActive()) state.selectedIds.add(state.activeId);
+        syncControls();
+        updateItemList();
+      });
+      li.appendChild(sw); li.appendChild(nm); li.appendChild(meta); li.appendChild(eye); li.appendChild(lock); li.appendChild(chk);
+      li.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('input.sel-chk')) return;
+        if (e.ctrlKey || e.metaKey || e.shiftKey) {
+          if (state.selectedIds.has(it.id)) state.selectedIds.delete(it.id);
+          else state.selectedIds.add(it.id);
+          if (state.selectedIds.has(it.id)) state.activeId = it.id;
+          else if (state.selectedIds.size) state.activeId = Array.from(state.selectedIds)[state.selectedIds.size - 1];
+        } else {
+          selectOnly(it.id);
+        }
         syncControls();
         rebuild();
       });
@@ -7085,6 +7260,186 @@ var qrcode = function() {
     const ai = state.items.findIndex(function (x) { return x.id === state.activeId; });
     if ($('btnRaise')) $('btnRaise').disabled = !has || ai === state.items.length - 1;
     if ($('btnLower')) $('btnLower').disabled = !has || ai <= 0;
+    updateBatchUI();
+  }
+
+  /* ---------- 多选 / 批量操作 / 对齐分布 ---------- */
+  function updateBatchUI() {
+    normalizeSelection();
+    const sel = getSelectedItems();
+    const n = sel.length;
+    if ($('selCount')) $('selCount').textContent = '已选 ' + n + ' 个';
+    const hasAny = n > 0;
+    ['btnBatchColor', 'btnBatchEmbed', 'btnBatchEmboss', 'btnBatchEngrave', 'btnBatchHide', 'btnBatchLock', 'btnBatchDel'].forEach(function (id) {
+      const el = $(id); if (el) el.disabled = !hasAny;
+    });
+    const alignIds = ['btnAlignL', 'btnAlignHC', 'btnAlignR', 'btnAlignT', 'btnAlignVC', 'btnAlignB'];
+    for (const id of alignIds) { const el = $(id); if (el) el.disabled = n < 2; }
+    if ($('btnDistH')) $('btnDistH').disabled = n < 3;
+    if ($('btnDistV')) $('btnDistV').disabled = n < 3;
+    if ($('btnBatchHide')) $('btnBatchHide').textContent = (n && sel.every(function (x) { return x.hidden; })) ? '显示选中' : '隐藏选中';
+    if ($('btnBatchLock')) $('btnBatchLock').textContent = (n && sel.every(function (x) { return x.locked; })) ? '解锁选中' : '锁定选中';
+    if ($('btnBatchGenerate')) {
+      $('btnBatchGenerate').disabled = !state.parsed || !String($('batchGenLines') ? $('batchGenLines').value : '').trim();
+    }
+  }
+  function toggleItemHidden(it) {
+    if (!it) return;
+    it.hidden = !it.hidden;
+    rebuild();
+    toast(it.hidden ? '已隐藏标签 #' + it.id : '已显示标签 #' + it.id);
+  }
+  function toggleItemLock(it) {
+    if (!it) return;
+    it.locked = !it.locked;
+    handleDragReset();
+    rebuild();
+    toast(it.locked ? '已锁定标签 #' + it.id : '已解锁标签 #' + it.id);
+  }
+  function applyBatchColor(hex) {
+    const sel = getSelectedItems();
+    const col = String(hex || '#ff9a3c').toLowerCase();
+    let n = 0, skip = 0;
+    for (const it of sel) {
+      if (it.locked) { skip++; continue; }
+      it.params.color = col; n++;
+    }
+    if (!n) { toast(skip ? '选中的标签都已锁定，请先解锁' : '先选中标签', true); return; }
+    const a = getActive(); if (a) state.template = clone(a.params);
+    syncControls(); rebuild();
+    toast('已把 ' + n + ' 个标签改为 ' + col.toUpperCase() + (skip ? '（跳过 ' + skip + ' 个锁定标签）' : ''));
+  }
+  function applyBatchMode(mode) {
+    const sel = getSelectedItems();
+    let n = 0, skip = 0;
+    for (const it of sel) { if (it.locked) { skip++; continue; } it.params.mode = mode; n++; }
+    if (!n) { toast(skip ? '选中的标签都已锁定，请先解锁' : '先选中标签', true); return; }
+    const a = getActive(); if (a) state.template = clone(a.params);
+    syncControls(); rebuild();
+    const nm = mode === 'embed' ? '表面换色' : mode === 'emboss' ? '凸起' : '凹刻';
+    toast('已把 ' + n + ' 个标签设为' + nm + (skip ? '（跳过 ' + skip + ' 个锁定标签）' : ''));
+  }
+  function applyBatchToggle(kind) {
+    const sel = getSelectedItems();
+    if (!sel.length) { toast('先选中标签', true); return; }
+    if (kind === 'hide') {
+      const toHidden = !sel.every(function (x) { return x.hidden; });
+      for (const it of sel) it.hidden = toHidden;
+      rebuild(); toast(toHidden ? '已隐藏 ' + sel.length + ' 个标签' : '已显示 ' + sel.length + ' 个标签'); return;
+    }
+    const toLocked = !sel.every(function (x) { return x.locked; });
+    for (const it of sel) it.locked = toLocked;
+    handleDragReset(); rebuild();
+    toast(toLocked ? '已锁定 ' + sel.length + ' 个标签' : '已解锁 ' + sel.length + ' 个标签');
+  }
+  function applyBatchDelete() {
+    const sel = getSelectedItems();
+    if (!sel.length) { toast('先选中标签', true); return; }
+    const lockedOnes = sel.filter(function (x) { return x.locked; });
+    const del = new Set(sel.filter(function (x) { return !x.locked; }).map(function (x) { return x.id; }));
+    if (!del.size) { toast('选中的标签都已锁定，请先解锁再删除', true); return; }
+    state.items = state.items.filter(function (x) { return !del.has(x.id); });
+    for (const id of del) state.selectedIds.delete(id);
+    if (del.has(state.activeId)) state.activeId = state.items.length ? state.items[state.items.length - 1].id : 0;
+    normalizeSelection();
+    syncControls(); rebuild();
+    toast('已删除 ' + del.size + ' 个标签' + (lockedOnes.length ? '（跳过 ' + lockedOnes.length + ' 个锁定标签）' : ''));
+  }
+  function itemPlaneBox(it) {
+    const L = it && it.geom && it.geom.layout, pl = it && it.placement;
+    if (!L || !pl) return null;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const xy of [[0, 0], [L.Wtot, 0], [L.Wtot, L.Htot], [0, L.Htot]]) {
+      const wx = L.originW[0] + L.u[0] * xy[0] + L.v[0] * xy[1];
+      const wy = L.originW[1] + L.u[1] * xy[0] + L.v[1] * xy[1];
+      const wz = L.originW[2] + L.u[2] * xy[0] + L.v[2] * xy[1];
+      const rx = wx - pl.origin[0], ry = wy - pl.origin[1], rz = wz - pl.origin[2];
+      const u = rx * pl.u0[0] + ry * pl.u0[1] + rz * pl.u0[2];
+      const v = rx * pl.v0[0] + ry * pl.v0[1] + rz * pl.v0[2];
+      if (u < minX) minX = u; if (u > maxX) maxX = u;
+      if (v < minY) minY = v; if (v > maxY) maxY = v;
+    }
+    return { minX: minX, maxX: maxX, minY: minY, maxY: maxY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+  }
+  function moveItemCenterTo(it, tx, ty) {
+    const box = itemPlaneBox(it);
+    if (!box) return false;
+    const dx = tx - box.cx, dy = ty - box.cy;
+    const th = (it.params.rotate || 0) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+    const dU = dx * c + dy * s, dV = -dx * s + dy * c;
+    it.params.offU = Math.round(((Number(it.params.offU) || 0) + dU) * 100) / 100;
+    it.params.offV = Math.round(((Number(it.params.offV) || 0) + dV) * 100) / 100;
+    return true;
+  }
+  function planeKeyOf(it) {
+    const pl = it && it.placement;
+    if (!pl) return '';
+    const d = pl.n[0] * pl.origin[0] + pl.n[1] * pl.origin[1] + pl.n[2] * pl.origin[2];
+    return pl.n.map(function (x) { return x.toFixed(2); }).join(',') + '|' + d.toFixed(2);
+  }
+  function alignSelected(mode) {
+    const sel = getSelectedItems().filter(function (it) { return !it.locked && !it.hidden && itemPlaneBox(it); });
+    if (sel.length < 2) { toast('同一平面至少选择 2 个未锁定标签', true); return; }
+    const groups = new Map();
+    for (const it of sel) {
+      const k = planeKeyOf(it);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(it);
+    }
+    let moved = 0;
+    for (const arr of groups.values()) {
+      if (arr.length < 2) continue;
+      const boxes = arr.map(itemPlaneBox);
+      const minX = Math.min.apply(null, boxes.map(function (b) { return b.minX; }));
+      const maxX = Math.max.apply(null, boxes.map(function (b) { return b.maxX; }));
+      const minY = Math.min.apply(null, boxes.map(function (b) { return b.minY; }));
+      const maxY = Math.max.apply(null, boxes.map(function (b) { return b.maxY; }));
+      arr.forEach(function (it, i) {
+        const b = boxes[i];
+        if (mode === 'left') moveItemCenterTo(it, b.cx + (minX - b.minX), b.cy);
+        else if (mode === 'right') moveItemCenterTo(it, b.cx + (maxX - b.maxX), b.cy);
+        else if (mode === 'hc') moveItemCenterTo(it, b.cx + ((minX + maxX) / 2 - b.cx), b.cy);
+        else if (mode === 'top') moveItemCenterTo(it, b.cx, b.cy + (maxY - b.maxY));
+        else if (mode === 'bottom') moveItemCenterTo(it, b.cx, b.cy + (minY - b.minY));
+        else if (mode === 'vc') moveItemCenterTo(it, b.cx, b.cy + ((minY + maxY) / 2 - b.cy));
+        moved++;
+      });
+    }
+    if (!moved) { toast('没有可对齐的同平面标签', true); return; }
+    const a = getActive(); if (a) state.template = clone(a.params);
+    syncControls(); rebuild();
+    const names = { left: '左对齐', right: '右对齐', hc: '水平居中', top: '上对齐', bottom: '下对齐', vc: '垂直居中' };
+    toast('已对 ' + moved + ' 个标签执行' + (names[mode] || mode));
+  }
+  function distributeSelected(axis) {
+    const sel = getSelectedItems().filter(function (it) { return !it.locked && !it.hidden && itemPlaneBox(it); });
+    if (sel.length < 3) { toast('等距分布至少需要 3 个未锁定标签', true); return; }
+    const groups = new Map();
+    for (const it of sel) {
+      const k = planeKeyOf(it);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(it);
+    }
+    let moved = 0, groupsDone = 0;
+    for (const arr of groups.values()) {
+      if (arr.length < 3) continue;
+      const key = axis === 'h' ? 'cx' : 'cy';
+      const list = arr.map(function (it) { return { it: it, box: itemPlaneBox(it) }; }).sort(function (a, b) { return a.box[key] - b.box[key]; });
+      const first = list[0].box[key], last = list[list.length - 1].box[key];
+      const step = (last - first) / (list.length - 1);
+      for (let i = 1; i < list.length - 1; i++) {
+        const b = list[i].box;
+        const target = first + step * i;
+        if (axis === 'h') moveItemCenterTo(list[i].it, b.cx + (target - b.cx), b.cy);
+        else moveItemCenterTo(list[i].it, b.cx, b.cy + (target - b.cy));
+        moved++;
+      }
+      groupsDone++;
+    }
+    if (!moved) { toast('至少 3 个标签需要在同一平面', true); return; }
+    const a = getActive(); if (a) state.template = clone(a.params);
+    syncControls(); rebuild();
+    toast('已在 ' + groupsDone + ' 个平面完成' + (axis === 'h' ? '水平' : '垂直') + '等距分布');
   }
 
   /* ---------- 控件同步 ---------- */
@@ -7169,6 +7524,7 @@ var qrcode = function() {
     if (a && !forceNew) {
       a.placement = pl;
       a.params.offU = 0; a.params.offV = 0;
+      selectOnly(a.id);
       target = a;
       syncControls();
       rebuild();
@@ -7176,6 +7532,7 @@ var qrcode = function() {
       const item = { id: state.nextId++, params: placeParams, placement: pl };
       state.items.push(item);
       state.activeId = item.id;
+      selectOnly(item.id);
       target = item;
       syncControls();
       rebuild();
@@ -7273,7 +7630,7 @@ var qrcode = function() {
     if (a) { a.placement = pl; rebuild(); }
     else {
       const item = { id: state.nextId++, params: clone(state.template), placement: pl };
-      state.items.push(item); state.activeId = item.id;
+      state.items.push(item); state.activeId = item.id; selectOnly(item.id);
       syncControls(); rebuild();
     }
     if (pl.n && pl.n[2] < -0.5) toast('已放到最大平面（' + fmt(pl.planeW, 1) + ' × ' + fmt(pl.planeH, 1) + ' mm）· 该面朝下，俯视看不到', true);
@@ -7306,6 +7663,7 @@ var qrcode = function() {
     state.flat = flat;
     state.items = [];
     state.activeId = 0;
+    state.selectedIds = new Set();
     state.nextId = 1;
     state.gridCache.clear();
     state.embedCut = null;
@@ -7364,6 +7722,7 @@ var qrcode = function() {
       }
     }
     if ($('nozzleWidth')) $('nozzleWidth').value = state.nozzle;
+    state.selectedIds = new Set(state.activeId ? [state.activeId] : []);
 
     $('btnExport').disabled = true;
     $('btnAutoPlace').disabled = false;
@@ -7900,6 +8259,7 @@ var qrcode = function() {
     }
     state.items.push(item);
     state.activeId = item.id;
+    selectOnly(item.id);
     syncControls(); rebuild();
     return item;
   }
@@ -7907,7 +8267,9 @@ var qrcode = function() {
     const a = getActive(); if (!a) return;
     if (a.locked) { toast('标签 #' + a.id + ' 已锁定，请先解锁再删除', true); return; }
     state.items = state.items.filter(it => it.id !== a.id);
+    state.selectedIds.delete(a.id);
     state.activeId = state.items.length ? state.items[state.items.length - 1].id : 0;
+    normalizeSelection();
     syncControls(); rebuild();
   }
 
@@ -7963,6 +8325,319 @@ var qrcode = function() {
     else if (act === 'del') { state.activeId = it.id; deleteActive(); }
   }
 
+  /* ---------- P1：模板预设 ---------- */
+  const PRESET_KEY = 'm3flabel_presets_v1';
+  function builtinPresets() {
+    return [
+      { id: 'builtin:qr', name: '二维码·橙10mm', builtin: true, params: Object.assign(defaultParams('qr'), { qrText: 'https://example.com', qrEc: 'M', qrQuiet: 4, color: '#ff9a3c', sizeMm: 10, autoFit: true, mode: 'embed', rotate: 0 }) },
+      { id: 'builtin:text', name: '设备铭牌·蓝6mm', builtin: true, params: Object.assign(defaultParams('text'), { txtContent: 'MODEL-2026', txtBold: true, color: '#4da3ff', sizeMm: 6, autoFit: false, mode: 'embed', rotate: 0 }) },
+      { id: 'builtin:text-white', name: '丝印白字·白5mm', builtin: true, params: Object.assign(defaultParams('text'), { txtContent: 'LABEL-01', txtBold: true, color: '#ffffff', sizeMm: 5, autoFit: false, mode: 'embed', rotate: 0 }) },
+      { id: 'builtin:image', name: '图片标识·绿10mm', builtin: true, params: Object.assign(defaultParams('image'), { color: '#43b581', sizeMm: 10, autoFit: false, mode: 'embed', rotate: 0 }) }
+    ];
+  }
+  function loadCustomPresets() {
+    try {
+      const a = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(function (x) { return x && x.id && x.name && x.params; }) : [];
+    } catch (e) { return []; }
+  }
+  function saveCustomPresets(list) {
+    try { localStorage.setItem(PRESET_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function allPresets() { return builtinPresets().concat(loadCustomPresets()); }
+  function renderPresetOptions(selectedId) {
+    const sel = $('presetSelect'); if (!sel) return;
+    const list = allPresets();
+    const cur = selectedId || sel.value;
+    sel.innerHTML = '';
+    for (const p of list) {
+      const o = document.createElement('option');
+      o.value = p.id; o.textContent = p.name + (p.builtin ? '' : '（自定义）');
+      sel.appendChild(o);
+    }
+    if (cur && list.some(function (p) { return p.id === cur; })) sel.value = cur;
+    if ($('btnPresetDel')) $('btnPresetDel').disabled = !sel.value || sel.value.startsWith('builtin:');
+  }
+  function applyPreset(id) {
+    const sel = $('presetSelect');
+    const pid = id || (sel && sel.value);
+    const preset = allPresets().find(function (p) { return p.id === pid; });
+    if (!preset) { toast('请选择一个预设', true); return false; }
+    const a = getActive();
+    const target = a ? a.params : state.template;
+    const oldImageId = target.imageId, oldImgName = target.imgName, oldOffU = target.offU, oldOffV = target.offV;
+    const merged = Object.assign(defaultParams(preset.params.kind || 'qr'), clone(preset.params));
+    for (const k of Object.keys(target)) delete target[k];
+    Object.assign(target, merged);
+    if (merged.kind === 'image') { target.imageId = oldImageId; target.imgName = oldImgName; }
+    if (a) { target.offU = oldOffU; target.offV = oldOffV; state.template = clone(target); }
+    syncControls();
+    if (state.parsed) scheduleRebuild();
+    if (merged.kind === 'image' && !(oldImageId && state.images.has(Number(oldImageId)))) toast('已应用预设：' + preset.name + '；请先在图片页选择图片', true);
+    else toast('已应用预设：' + preset.name);
+    return true;
+  }
+  function openPresetSaveRow() {
+    const row = $('presetSaveRow'); if (!row) return;
+    row.style.display = '';
+    const inp = $('presetName'); if (inp) { inp.value = ''; inp.focus(); }
+  }
+  function closePresetSaveRow() {
+    const row = $('presetSaveRow'); if (row) row.style.display = 'none';
+  }
+  function saveCurrentPreset(name) {
+    const nm = String(name == null ? ($('presetName') ? $('presetName').value : '') : name).trim();
+    if (!nm) { toast('请输入预设名称', true); return null; }
+    const p = clone(curParams());
+    delete p.offU; delete p.offV; delete p.imageId; delete p.imgName;
+    const list = loadCustomPresets();
+    let rec = list.find(function (x) { return x.name === nm; });
+    if (rec) rec.params = p;
+    else { rec = { id: 'custom:' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: nm, builtin: false, params: p }; list.push(rec); }
+    saveCustomPresets(list);
+    closePresetSaveRow();
+    renderPresetOptions(rec.id);
+    toast('已保存预设：' + nm);
+    return rec;
+  }
+  function deletePreset(id) {
+    const sel = $('presetSelect');
+    const pid = id || (sel && sel.value);
+    if (!pid) return false;
+    if (pid.startsWith('builtin:')) { toast('内置预设不能删除，可另存为自定义预设', true); return false; }
+    const list = loadCustomPresets();
+    const next = list.filter(function (x) { return x.id !== pid; });
+    if (next.length === list.length) return false;
+    saveCustomPresets(next);
+    renderPresetOptions(next.length ? next[0].id : 'builtin:qr');
+    toast('已删除自定义预设');
+    return true;
+  }
+
+  /* ---------- P2：批量生成网格标签 ---------- */
+  function batchGenerateLabels() {
+    if (!state.parsed) { toast('请先打开一个 3MF 文件', true); return null; }
+    const lines = String($('batchGenLines') ? $('batchGenLines').value : '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!lines.length) { toast('请先在内容列表里每行输入一条内容', true); return null; }
+    if (lines.length > 200) { toast('一次最多生成 200 个标签', true); return null; }
+    const kind = ($('batchGenKind') && $('batchGenKind').value === 'qr') ? 'qr' : 'text';
+    const cols = clamp(parseInt($('batchGenCols') ? $('batchGenCols').value : '2', 10) || 2, 1, 10);
+    const gap = Math.max(0, parseFloat($('batchGenGap') ? $('batchGenGap').value : '2') || 0);
+    let size = Math.max(0.5, parseFloat($('batchGenSize') ? $('batchGenSize').value : '5') || 5);
+    const a = getActive();
+    let basePl;
+    if (a && a.placement && a.geom && !a.geom.error) {
+      basePl = clone(a.placement);
+    } else {
+      const best = findBestPlane();
+      if (!best) { toast('模型中没有找到可放置的平面', true); return null; }
+      const o = best.tri * 9;
+      const pt0 = [state.flat.positions[o], state.flat.positions[o + 1], state.flat.positions[o + 2]];
+      try { basePl = computePlacement(pt0, best.n, best.tri, Object.assign({}, state.template, { clickCenter: true, offU: 0, offV: 0 })); }
+      catch (e) { toast(e.message, true); return null; }
+    }
+    if (!basePl.hull || !basePl.hull.length) { toast('当前平面无法计算放置区域', true); return null; }
+    let hminX = Infinity, hmaxX = -Infinity, hminY = Infinity, hmaxY = -Infinity;
+    for (const hp of basePl.hull) { hminX = Math.min(hminX, hp[0]); hmaxX = Math.max(hmaxX, hp[0]); hminY = Math.min(hminY, hp[1]); hmaxY = Math.max(hmaxY, hp[1]); }
+    const avW = hmaxX - hminX, avH = hmaxY - hminY;
+    const baseP = clone(a && a.params ? a.params : state.template);
+    const mode = baseP.mode || 'embed';
+    function makeParams(line, sz) {
+      const p = Object.assign(defaultParams(kind), baseP);
+      p.kind = kind; p.autoFit = false; p.sizeMm = sz; p.rotate = 0; p.offU = 0; p.offV = 0; p.clickCenter = true; p.mode = mode;
+      p.margin = Math.max(0, Number(p.margin) || 0);
+      if (kind === 'qr') p.qrText = line; else p.txtContent = line;
+      return p;
+    }
+    function measure(sz) {
+      let mw = 0, mh = 0;
+      for (const line of lines) {
+        const p = makeParams(line, sz);
+        const it = { id: 0, params: p, placement: clone(basePl) };
+        it.placement.anchor = hullCentroid(it.placement.hull);
+        const g = computeGeometry(it);
+        if (!g || g.error || !g.layout) return { error: (g && g.error) || '无法生成标签几何' };
+        mw = Math.max(mw, g.layout.Wtot); mh = Math.max(mh, g.layout.Htot);
+      }
+      return { w: mw, h: mh };
+    }
+    const rows = Math.ceil(lines.length / cols);
+    let m = measure(size);
+    if (m.error) { toast('批量生成失败：' + m.error, true); return null; }
+    for (let pass = 0; pass < 3; pass++) {
+      const maxW = cols > 1 ? (avW - (cols - 1) * gap) / cols : avW;
+      const maxH = rows > 1 ? (avH - (rows - 1) * gap) / rows : avH;
+      const fit = Math.min(maxW / m.w, maxH / m.h, 1);
+      if (fit >= 0.995) break;
+      size = Math.round(Math.max(0.5, size * fit * 0.98) * 10) / 10;
+      m = measure(size);
+      if (m.error) { toast('批量生成失败：' + m.error, true); return null; }
+      if (m.w <= maxW + 1e-6 && m.h <= maxH + 1e-6) break;
+    }
+    const totalW = cols * m.w + (cols - 1) * gap;
+    const totalH = rows * m.h + (rows - 1) * gap;
+    if (totalW > avW + 1e-4 || totalH > avH + 1e-4) { toast('当前平面放不下 ' + lines.length + ' 个标签，请减少列数/尺寸或增大间距余量', true); return null; }
+    const cx0 = (hminX + hmaxX) / 2, cy0 = (hminY + hmaxY) / 2;
+    const startX = cx0 - totalW / 2 + m.w / 2, startY = cy0 + totalH / 2 - m.h / 2;
+    const made = [];
+    lines.forEach(function (line, i) {
+      const r = Math.floor(i / cols), c = i % cols;
+      const p = makeParams(line, size);
+      const pl = clone(basePl);
+      pl.anchor = [Math.round((startX + c * (m.w + gap)) * 1000) / 1000, Math.round((startY - r * (m.h + gap)) * 1000) / 1000];
+      const it = { id: state.nextId++, params: p, placement: pl };
+      state.items.push(it); made.push(it);
+    });
+    state.selectedIds = new Set(made.map(function (x) { return x.id; }));
+    state.activeId = made[made.length - 1].id;
+    state.template = clone(made[made.length - 1].params);
+    syncControls(); rebuild();
+    toast('已生成 ' + made.length + ' 个' + (kind === 'qr' ? '二维码' : '文字') + '标签，按 ' + cols + ' 列网格排布（尺寸 ' + fmt(size, 2) + ' mm）');
+    return made;
+  }
+
+  /* ---------- P2：颜色 / 材料清单 + CSV ---------- */
+  function colorSummaryRows() {
+    const map = new Map();
+    for (const it of state.items) {
+      if (it.hidden || !it.geom || it.geom.error) continue;
+      const col = String(it.params.color || '#ff9a3c').toLowerCase();
+      let rec = map.get(col);
+      if (!rec) { rec = { color: col, labels: [], tris: 0, embed: 0, overlay: 0 }; map.set(col, rec); }
+      rec.labels.push('#' + it.id);
+      if (it.geom.embed) { rec.embed++; rec.tris += it.geom.patternTris || 0; }
+      else { rec.overlay++; rec.tris += it.geom.triCount || 0; }
+    }
+    return Array.from(map.values()).sort(function (a, b) { return b.labels.length - a.labels.length || a.color.localeCompare(b.color); });
+  }
+  function renderColorSummary() {
+    const box = $('colorSummary'); if (!box) return;
+    const rows = colorSummaryRows();
+    if (!rows.length) {
+      box.innerHTML = '<div class="cs-empty">' + (state.parsed ? '暂无可见标签颜色。' : '载入模型并添加标签后显示颜色统计。') + '</div>';
+    } else {
+      box.innerHTML = rows.map(function (r) {
+        const modeTxt = r.embed && r.overlay ? ('换色 ' + r.embed + ' / 独立 ' + r.overlay) : r.embed ? '表面换色' : '独立对象';
+        return '<div class="cs-row" data-color="' + escapeHtml(r.color) + '"><span class="cs-sw" style="background:' + escapeHtml(r.color) + '"></span>' +
+          '<span class="cs-hex">' + escapeHtml(r.color.toUpperCase()) + '</span>' +
+          '<span class="cs-meta">' + r.labels.length + ' 个标签（' + escapeHtml(r.labels.join(' ')) + '） · ' + modeTxt + ' ' + Number(r.tris).toLocaleString() + ' 面</span></div>';
+      }).join('');
+    }
+    const btn = $('btnExportColors');
+    if (btn) btn.disabled = !state.parsed || !rows.length;
+  }
+  function csvCell(v) {
+    const s = String(v == null ? '' : v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function exportColorCsv() {
+    if (!state.parsed) { toast('请先打开一个 3MF 文件', true); return; }
+    const rows = colorSummaryRows();
+    if (!rows.length) { toast('没有可导出的可见标签颜色', true); return; }
+    const lines = [['颜色', '十六进制', '标签数量', '标签编号', '成形方式', '三角面数'].join(',')];
+    for (const r of rows) {
+      const modeTxt = r.embed && r.overlay ? ('表面换色+' + '独立对象') : (r.embed ? '表面换色' : '独立对象');
+      lines.push([r.color.toUpperCase(), r.color, r.labels.length, r.labels.join(' '), modeTxt, r.tris].map(csvCell).join(','));
+    }
+    lines.push('');
+    lines.push(['模型', state.fileName].map(csvCell).join(','));
+    lines.push(['喷嘴直径(mm)', fmt(state.nozzle, 2)].map(csvCell).join(','));
+    lines.push(['标签总数', rows.reduce(function (s, r) { return s + r.labels.length; }, 0)].map(csvCell).join(','));
+    lines.push(['颜色总数', rows.length].map(csvCell).join(','));
+    const text = '\ufeff' + lines.join('\r\n') + '\r\n';
+    const base = state.fileName.replace(/\.(3mf|zip)$/i, '');
+    downloadBlob(new Blob([text], { type: 'text/csv;charset=utf-8' }), base + '_colors.csv');
+    toast('已导出颜色清单 ' + base + '_colors.csv（' + rows.length + ' 种颜色）');
+  }
+
+  /* ---------- 示例：40 mm 立方体 ---------- */
+  async function buildCube3mf(size) {
+    const s = Math.max(1, Number(size) || 40);
+    const verts = [[0, 0, 0], [s, 0, 0], [s, s, 0], [0, s, 0], [0, 0, s], [s, 0, s], [s, s, s], [0, s, s]];
+    const tris = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+    const vxml = verts.map(function (v) { return '<vertex x="' + fmt(v[0], 3) + '" y="' + fmt(v[1], 3) + '" z="' + fmt(v[2], 3) + '"/>'; }).join('');
+    const txml = tris.map(function (t) { return '<triangle v1="' + t[0] + '" v2="' + t[1] + '" v3="' + t[2] + '"/>'; }).join('');
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n' +
+      ' <metadata name="Application">3mf-surface-label</metadata>\n' +
+      ' <metadata name="Title">Cube ' + fmt(s, 0) + ' mm Sample</metadata>\n' +
+      ' <resources><object id="1" type="model" name="Cube ' + fmt(s, 0) + 'mm"><mesh><vertices>' + vxml + '</vertices><triangles>' + txml + '</triangles></mesh></object></resources>\n' +
+      ' <build><item objectid="1"/></build>\n</model>\n';
+    const ct = '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n' +
+      ' <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n' +
+      ' <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n</Types>\n';
+    const rels = '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n' +
+      ' <Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n</Relationships>\n';
+    const te = new TextEncoder();
+    return await M3FZip.zip([
+      { name: '[Content_Types].xml', data: te.encode(ct) },
+      { name: '_rels/.rels', data: te.encode(rels) },
+      { name: '3D/3dmodel.model', data: te.encode(xml) }
+    ], { compress: true });
+  }
+  function findFlatFace(normal) {
+    const flat = state.flat, P = flat.positions, N = flat.normals;
+    for (let t = 0; t < flat.triCount; t++) {
+      const o = t * 9;
+      const d = N[o] * normal[0] + N[o + 1] * normal[1] + N[o + 2] * normal[2];
+      if (d > 0.995) {
+        const pt = [
+          (P[o] + P[o + 3] + P[o + 6]) / 3,
+          (P[o + 1] + P[o + 4] + P[o + 7]) / 3,
+          (P[o + 2] + P[o + 5] + P[o + 8]) / 3
+        ];
+        return { tri: t, pt: pt };
+      }
+    }
+    return null;
+  }
+  async function loadCubeSample() {
+    try {
+      toast('正在生成立方体示例…');
+      const bytes = await buildCube3mf(40);
+      const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      await loadModelData(buf, '立方体示例-40mm.3mf', null);
+      const top = findFlatFace([0, 0, 1]);
+      const front = findFlatFace([0, -1, 0]);
+      if (!top) throw new Error('立方体示例缺少顶面');
+      const qrP = Object.assign(defaultParams('qr'), {
+        qrText: 'https://example.com/cube', qrEc: 'M', qrQuiet: 4, color: '#ff9a3c',
+        sizeMm: 14, autoFit: false, mode: 'embed', rotate: 0, offU: 0, offV: 0, clickCenter: true
+      });
+      const qrPl = computePlacement(top.pt, [0, 0, 1], top.tri, qrP);
+      const qrItem = { id: state.nextId++, name: '二维码 · 顶面', params: qrP, placement: qrPl };
+      state.items.push(qrItem);
+      if (front) {
+        const txP = Object.assign(defaultParams('text'), {
+          txtContent: 'CUBE 40', txtBold: true, txtFont: FONT_SANS, color: '#4da3ff',
+          sizeMm: 6, autoFit: false, mode: 'embed', rotate: 0, offU: 0, offV: 0, clickCenter: true
+        });
+        const txPl = computePlacement(front.pt, [0, -1, 0], front.tri, txP);
+        const txItem = { id: state.nextId++, name: '文字 · 正面', params: txP, placement: txPl };
+        state.items.push(txItem);
+      }
+      selectOnly(qrItem.id);
+      state.template = clone(qrItem.params);
+      initHistory();
+      syncControls();
+      rebuild();
+      if (viewer && viewer.cam) { viewer.cam.yaw = -Math.PI / 4; viewer.cam.pitch = 0.62; viewer.requestRender(); }
+      toast('已加载立方体示例（40×40×40 mm，12 面）：顶面二维码 + 正面文字');
+      return { triCount: state.flat.triCount, items: state.items.length };
+    } catch (e) {
+      console.error(e);
+      toast('加载立方体示例失败：' + (e && e.message ? e.message : e), true);
+      return null;
+    }
+  }
+
+  /* ---------- 快捷键说明弹窗 ---------- */
+  function toggleHelp(show) {
+    const m = $('helpModal'); if (!m) return;
+    const on = show === undefined ? !m.classList.contains('show') : !!show;
+    m.classList.toggle('show', on);
+  }
+
   /* ---------- 事件绑定 ---------- */
   function bindEvents() {
     const menu = $('ctxMenu');
@@ -7985,12 +8660,47 @@ var qrcode = function() {
       const it = pickLabelAt(e.clientX, e.clientY);
       if (!it) { hideCtxMenu(); return; }
       state.activeId = it.id;
+      selectOnly(it.id);
       syncControls();
       updateItemList();
       showCtxMenu(e.clientX, e.clientY, it);
     });
     $('btnUndo').addEventListener('click', undo);
     $('btnRedo').addEventListener('click', redo);
+    $('btnHelp').addEventListener('click', function () { toggleHelp(); });
+    $('btnHelpClose').addEventListener('click', function () { toggleHelp(false); });
+    $('helpModal').addEventListener('click', function (e) { if (e.target === $('helpModal')) toggleHelp(false); });
+    $('btnCubeSample').addEventListener('click', loadCubeSample);
+    $('btnExportColors').addEventListener('click', exportColorCsv);
+    $('presetSelect').addEventListener('change', function () {
+      if ($('btnPresetDel')) $('btnPresetDel').disabled = !$('presetSelect').value || $('presetSelect').value.startsWith('builtin:');
+    });
+    $('btnPresetApply').addEventListener('click', function () { applyPreset(); });
+    $('btnPresetSave').addEventListener('click', openPresetSaveRow);
+    $('btnPresetSaveOk').addEventListener('click', function () { saveCurrentPreset(); });
+    $('btnPresetSaveCancel').addEventListener('click', closePresetSaveRow);
+    $('btnPresetDel').addEventListener('click', function () { deletePreset(); });
+    $('presetName').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveCurrentPreset(); }
+      if (e.key === 'Escape') { e.preventDefault(); closePresetSaveRow(); }
+    });
+    on('btnBatchColor', 'click', function () { applyBatchColor($('batchColor').value); });
+    on('btnBatchEmbed', 'click', function () { applyBatchMode('embed'); });
+    on('btnBatchEmboss', 'click', function () { applyBatchMode('emboss'); });
+    on('btnBatchEngrave', 'click', function () { applyBatchMode('engrave'); });
+    on('btnBatchHide', 'click', function () { applyBatchToggle('hide'); });
+    on('btnBatchLock', 'click', function () { applyBatchToggle('lock'); });
+    on('btnBatchDel', 'click', applyBatchDelete);
+    on('btnAlignL', 'click', function () { alignSelected('left'); });
+    on('btnAlignHC', 'click', function () { alignSelected('hc'); });
+    on('btnAlignR', 'click', function () { alignSelected('right'); });
+    on('btnAlignT', 'click', function () { alignSelected('top'); });
+    on('btnAlignVC', 'click', function () { alignSelected('vc'); });
+    on('btnAlignB', 'click', function () { alignSelected('bottom'); });
+    on('btnDistH', 'click', function () { distributeSelected('h'); });
+    on('btnDistV', 'click', function () { distributeSelected('v'); });
+    on('btnBatchGenerate', 'click', batchGenerateLabels);
+    on('batchGenLines', 'input', updateBatchUI);
     $('btnSaveProj').addEventListener('click', saveProject);
     $('btnOpenProj').addEventListener('click', function () { $('projInput').click(); });
     $('projInput').addEventListener('change', function (e) {
@@ -8147,15 +8857,38 @@ var qrcode = function() {
         if (e.key === 'Escape' && t.blur) t.blur();
         return;
       }
+      if (e.key === 'Escape') {
+        if ($('helpModal') && $('helpModal').classList.contains('show')) { toggleHelp(false); return; }
+        hideCtxMenu(); closePresetSaveRow(); return;
+      }
+      if ($('helpModal') && $('helpModal').classList.contains('show')) return;
+      if (e.key === '?' || (e.key === '/' && e.shiftKey)) { e.preventDefault(); toggleHelp(); return; }
       if (e.ctrlKey || e.metaKey) {
         const k = String(e.key || '').toLowerCase();
         if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
         if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
+        if (k === 'd') {
+          e.preventDefault();
+          const a = getActive(); if (a) { duplicateItem(a, 1.5); toast('已复制标签并偏移（Ctrl+D）'); }
+          return;
+        }
+        if (k === 'a') {
+          e.preventDefault();
+          state.selectedIds = new Set(state.items.map(function (x) { return x.id; }));
+          if (!getActive() && state.items.length) state.activeId = state.items[0].id;
+          syncControls(); updateItemList(); updateHandles();
+          toast('已全选 ' + state.items.length + ' 个标签');
+          return;
+        }
         return;
       }
-      if (e.key === 'Escape') { hideCtxMenu(); return; }
       if (e.altKey) return;
       if (e.key === 'Delete' || e.key === 'Backspace') { if (getActive()) { e.preventDefault(); deleteActive(); } return; }
+      if (e.key === 'r' || e.key === 'R') { e.preventDefault(); rotateActive(e.shiftKey ? -90 : 90); return; }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); stepSize(1.1); return; }
+      if (e.key === '-' || e.key === '_') { e.preventDefault(); stepSize(0.9); return; }
+      if (e.key === 'h' || e.key === 'H') { e.preventDefault(); toggleItemHidden(getActive()); return; }
+      if (e.key === 'l' || e.key === 'L') { e.preventDefault(); toggleItemLock(getActive()); return; }
       const step = e.shiftKey ? 2 : 0.5;
       if (e.key === 'ArrowLeft') { e.preventDefault(); nudgeActive(-step, 0); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); nudgeActive(step, 0); }
@@ -8188,6 +8921,8 @@ var qrcode = function() {
     viewer.onPick(onSurfacePick);
     bindEvents();
     bindTooltip();
+    renderPresetOptions('builtin:qr');
+    updateBatchUI();
     syncControls();
     window.addEventListener('resize', function () { viewer.requestRender(); });
 
@@ -8197,7 +8932,11 @@ var qrcode = function() {
       onSurfacePick, syncControls, toast, loadImageFile, hexToRgb,
       pickLabelAt, onLabelDown, onLabelMove, onLabelUp,
       undo, redo, commitHistory, saveDraft, saveProject, openProjectFile, duplicateItem,
-      renderPreflight, updateHandles, showCtxMenu, handleCtxAction, labelFrame, snapshotState
+      renderPreflight, updateHandles, showCtxMenu, handleCtxAction, labelFrame, snapshotState,
+      applyPreset, saveCurrentPreset, deletePreset, renderPresetOptions,
+      batchGenerateLabels, alignSelected, distributeSelected, applyBatchColor, applyBatchMode,
+      applyBatchToggle, applyBatchDelete, colorSummaryRows, exportColorCsv, itemPlaneBox, planeKeyOf,
+      loadCubeSample, buildCube3mf, toggleHelp, toggleItemHidden, toggleItemLock, updateItemList, updateBatchUI
     };
     viewer.requestRender();
   }
