@@ -11,7 +11,6 @@
 | 猫 · 说明书 | `cat/` | <https://s.ycgi.top/cat> | 猫的说明书单页，预留品种、喂养、护理等章节（占位骨架） |
 | GNSS 综合测试仪 · 说明书 | `gnss/` | <https://s.ycgi.top/gnss> | GNSS 综合测试仪产品说明书单页（占位骨架） |
 | 3MF 表面标签（二维码 / 文字 / 图片） | `3mf-label/` | <https://s.ycgi.top/3mf-label> | 3MF 表面标签工具（表面换色/凸起/凹刻、二维码/文字/图片标签、多色 3MF 导出与印刷预检） |
-| 3MF 表面标签工具 · 实机测试报告 | `3mf-label-report/` | <https://s.ycgi.top/3mf-label-report> | 3MF 表面标签工具 49 项实机 E2E 测试报告（含增强功能与截图） |
 
 ## 网站说明
 
@@ -40,14 +39,6 @@
 - **入口文件**：`3mf-label/index.html`
 - **页面标题**：3MF 表面标签（二维码 / 文字 / 图片）
 - **内容说明**：3MF 表面标签工具（表面换色/凸起/凹刻、二维码/文字/图片标签、多色 3MF 导出与印刷预检）
-
-### 3MF 表面标签工具 · 实机测试报告（`3mf-label-report/`）
-
-- **访问地址**：<https://s.ycgi.top/3mf-label-report>
-- **仓库目录**：`3mf-label-report/`
-- **入口文件**：`3mf-label-report/index.html`
-- **页面标题**：3MF 表面标签工具 · 实机测试报告
-- **内容说明**：3MF 表面标签工具 49 项实机 E2E 测试报告（含增强功能与截图）
 
 ## 目录约定
 
