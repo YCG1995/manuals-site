@@ -15,6 +15,7 @@
 | BRD Viewer · 离线 PCB 查看器 | `brd-viewer/` | <https://s.ycgi.top/brd-viewer> | 离线 Allegro PCB 查看器（单文件 HTML）：Canvas 2D 大板渲染、真 3D 预览、网络/元件/引脚搜索、高亮/着色/Shadow、叠层/图层/信息弹窗、Visibility 分组批量与图层单选、走线经过层、BOM/贴装坐标/装配图/网表/叠层导出、离线 DRC 自检、视图快照 |
 | 幻彩广州塔 使用说明书 | `gztower/` | <https://s.ycgi.top/gztower> | 幻彩广州塔使用说明书（中英文切换、效果视频、闲鱼购买入口） |
 | MarkEditor | `markeditor/` | <https://s.ycgi.top/markeditor> | 单文件、离线优先的 Markdown 所见即所得编辑器（压缩发布版） |
+| 幻彩广州塔 · 蓝牙氛围灯 | `gztower-sale/` | <https://s.ycgi.top/gztower-sale> | 幻彩广州塔蓝牙氛围灯 闲鱼售卖展示页（横屏 1280×900，可直接截图） |
 
 ## 网站说明
 
@@ -75,6 +76,14 @@
 - **入口文件**：`markeditor/index.html`
 - **页面标题**：MarkEditor
 - **内容说明**：单文件、离线优先的 Markdown 所见即所得编辑器（压缩发布版）
+
+### 幻彩广州塔 · 蓝牙氛围灯（`gztower-sale/`）
+
+- **访问地址**：<https://s.ycgi.top/gztower-sale>
+- **仓库目录**：`gztower-sale/`
+- **入口文件**：`gztower-sale/index.html`
+- **页面标题**：幻彩广州塔 · 蓝牙氛围灯
+- **内容说明**：幻彩广州塔蓝牙氛围灯 闲鱼售卖展示页（横屏 1280×900，可直接截图）
 
 ## 目录约定
 
